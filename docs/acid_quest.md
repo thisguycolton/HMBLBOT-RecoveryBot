@@ -26,7 +26,8 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
 
 - **Journeys** use a Topicificator topic set (chosen at "New journey").
 - **The road forks**: panel listing the nearest reachable stops with deterministic place names
-  ("Willow Pasture · Gratitude"); pick with 1–4 or tap the map.
+  ("Willow Pasture · Gratitude"); pick with 1–4 or tap the map. Now Crossroads Chorus: two roads
+  with call words (see Voice tiles).
 - **Topic card** (`quest/ui/topic_flow.js`): the topic is the headline; "Choose your path" offers
   three sharing lenses (at least one gentle). "Different topic" stays in the topic's category.
   Quiet 3-minute timer ("The journey continues…", chime off by default). Keyboard: 1–3, P, Space, Enter.
@@ -44,7 +45,7 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
   12 Steps; wells give a tool).
 - **Tools** (`quest/tools.js`): boat/pickaxe/axe/rope each have 1–5 uses (5 rarest); each
   obstacle crossed uses one; duplicates merge (capped at 5); legendary tools never wear out.
-  Spirit Lantern uses unlock "Someone else shares" (otherwise hidden). 9-slot toolbar with
+  Spirit Lantern lights the fog farther for a few stops ("Someone else shares" is always offered). 9-slot toolbar with
   durability bars; legendaries glint.
 - **Help**: when every reachable stop is blocked, "Ask for help" opens by itself — a wandering
   merchant (default) or call a friend (`?help=friend`) trades a tool for a story.
@@ -188,6 +189,43 @@ Bootstrap Topicificator admin pages were replaced by one React app in the curren
 - Remaining Bootstrap pages (groups, meetings, polls, hostificators, books, icons, admin users,
   game server docs, Devise screens) are still to be moved to React + the current styles.
 - Not built: gates opened by a condition or by spending Courage (the user chose room vote only).
+
+## Voice tiles (Zoom screenshare)
+
+Decisions made with the user (2026-12-31): the game is played over Zoom with the Guide sharing
+their screen; the room plays by voice and the Guide taps what they hear. No narrator (no
+text-to-speech) for now, and no speech recognition (on Zoom the Guide's browser only hears the
+Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj7DtGfYu1
+
+- **The dial is optional.** Regular stops open straight on a Curious topic. "Not this one?
+  Different topic" opens the Safe / Curious / Risky / Chaos dial (`showDial`), with "Back to the
+  topic". Curious from the dial draws a different topic from the same category.
+- **Crossroads Chorus** (`ui/fork_panel.js`, pure rules in `quest/chorus.js`): the fork puts two
+  roads to the room (nearest open ones; a `featured` road, the opening Echo Canyon, always makes
+  the cut), each with a big call word (`callWords`: first word of the place name, else another
+  word of the name or hint; fog roads get MIST/HAZE...). "Tie" (T) takes the gentler road
+  (`GENTLENESS` in `encounters.js`); "More roads" (M) shows all.
+- **"Someone else shares"** is always on the share screen (say "Lantern", key L). The Spirit
+  Lantern now lights the fog farther around the traveler (`LANTERN_LIFT`) and wears one use per stop.
+- **Whole-room tiles** (`ui/voice_tiles.js`, mixed into `TopicFlow`; art in
+  `build_extra_tiles.py`: `canyon`, `planks`, `lighthouse_*`, `vane_*`, white icons
+  `icon_echo/bridge/lighthouse/vane/sun/cloud/rain/storm/fog`):
+  - **Echo Canyon** (`echo`, always the first stop of a new journey, `OPENING_KIND`): everyone says
+    one word; the Guide taps Echo (Space) per voice. Only a ripple shows; no words, no count stored.
+  - **Bridge of Voices** (`bridge`): a gentle library topic; every voice, a pass included, lays a
+    plank (`BRIDGE_PLANKS` = 5). Built: the river gives a tool.
+  - **Lighthouse** (`lighthouse`, can be gated): a normal topic stop with a lamp meter; with
+    `LIGHTHOUSE_VOICES` (3) shares it lights (`grid[k].lit`) and lifts the fog `LIGHTHOUSE_REACH` tiles.
+  - **Weather Vane** (`vane`): the room calls a weather word, the Guide taps the most heard
+    (`WEATHER`); `game_state.weather = { kind, left }` lasts `WEATHER_STOPS` stops, drawn as a CSS
+    sky over the map (`.quest-sky-*`) and a HUD chip. Sunny also lifts the fog a little farther.
+- **Logging**: a finished whole-room tile is one `round` log entry (new `QuestLogEntry` kind) with
+  the tile and, for the vane, the weather picked / for the bridge whether it was built. Nothing
+  about who spoke. Echo and Bridge rounds add Connection, the Vane adds Hope, shares at the
+  lighthouse add Connection (`resources.js`, mirrored in `JourneyStats`, which also reports
+  `rounds_together`). Tales describe rounds as the whole party acting together.
+- Tests: `voice_unit.mjs` (Node) and `voice_tiles.mjs` (browser; `CHROME_PATH=` runs it with a
+  Chromium build). Other suites were updated for the optional dial and two-road forks.
 
 ## Phase 3: AI on free tiers (built; live once keys are set)
 

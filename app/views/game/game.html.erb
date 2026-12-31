@@ -1087,10 +1087,188 @@
             grid-template-columns: repeat(2, 1fr);
           }
         }
+
+        /* ---------- voice tiles: big words a Zoom room can read and shout ---------- */
+        .quest-fork { width: min(380px, calc(100% - 28px)); }
+
+        .quest-call-word {
+          font: 22px Silkscreen, monospace;
+          letter-spacing: 1px;
+          color: var(--q-accent);
+          text-shadow: 2px 2px 0 var(--q-ink);
+          line-height: 1.1;
+        }
+
+        .quest-fork-actions,
+        .quest-fork-actions .quest-link { font-size: 14px; }
+
+        .quest-fork-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 14px;
+          padding: 0 4px;
+        }
+
+        .quest-big-ask {
+          font: 20px/1.3 "Pixelify Sans", system-ui, sans-serif;
+          color: #fff;
+          margin: 4px 0 6px;
+          text-shadow: 2px 2px 0 var(--q-ink);
+        }
+
+        .quest-tile-count {
+          font: 14px Silkscreen, monospace;
+          color: var(--q-accent);
+          text-align: center;
+          margin: 8px 0 4px;
+          min-height: 1.2em;
+        }
+
+        /* Echo Canyon: a ring per voice spreads out from the middle */
+        .quest-echo {
+          position: relative;
+          height: 120px;
+          margin: 10px 0 0;
+          overflow: hidden;
+          border-radius: 6px;
+          background:
+            linear-gradient(90deg, #945848 0 14%, transparent 14% 86%, #945848 86%),
+            linear-gradient(90deg, #d17f6b 0 22%, transparent 22% 78%, #d17f6b 78%),
+            linear-gradient(180deg, #2b2440, #5c3841);
+          box-shadow: inset 0 0 0 2px var(--q-ink);
+        }
+
+        .quest-echo-core,
+        .quest-echo-ring {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          border-radius: 50%;
+          transform: translate(-50%, -50%);
+        }
+
+        .quest-echo-core { width: 10px; height: 10px; background: var(--q-accent); }
+
+        .quest-echo-ring {
+          width: 12px;
+          height: 12px;
+          border: 3px solid var(--q-accent);
+          animation: quest-echo 1.6s ease-out forwards;
+        }
+
+        @keyframes quest-echo {
+          to { width: 260px; height: 260px; opacity: 0; border-width: 1px; }
+        }
+
+        /* Bridge of Voices: planks over the water, one per voice */
+        .quest-bridge {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          gap: 6px;
+          padding: 26px 14px;
+          margin-top: 8px;
+          border-radius: 6px;
+          background: repeating-linear-gradient(170deg, #1f9983 0 10px, #22636b 10px 20px);
+          box-shadow: inset 0 0 0 2px var(--q-ink);
+          animation: quest-river 2s linear infinite;
+          background-size: 200% 100%;
+        }
+
+        @keyframes quest-river { to { background-position: -40px 0; } }
+
+        .quest-plank {
+          height: 34px;
+          border: 2px dashed rgba(255, 255, 255, .45);
+          border-radius: 3px;
+        }
+
+        .quest-plank.is-laid {
+          border: 2px solid var(--q-ink);
+          background: linear-gradient(180deg, #d69a4e 0 60%, #945848 60%);
+          animation: quest-pop .25s ease-out;
+        }
+
+        .quest-bridge.is-built { box-shadow: inset 0 0 0 2px var(--q-ink), 0 0 0 3px var(--q-accent); }
+
+        @keyframes quest-pop { from { transform: scale(.6); } }
+
+        /* Lighthouse: three lamps, one per voice on the topic */
+        .quest-lighthouse {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin: 0 0 10px;
+        }
+
+        .quest-lamps { display: flex; gap: 6px; flex: none; }
+
+        .quest-lamp {
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: #3d3a4e;
+          box-shadow: 0 0 0 2px var(--q-ink);
+        }
+
+        .quest-lamp.is-lit {
+          background: var(--q-accent);
+          box-shadow: 0 0 0 2px var(--q-ink), 0 0 12px 2px rgba(255, 213, 65, .7);
+        }
+
+        /* Weather Vane */
+        .quest-weather { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+        .quest-weather .quest-choice strong { font-size: 18px; }
+
+        .quest-weather-picked {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          margin: 6px 0 10px;
+          font: 26px Silkscreen, monospace;
+          color: var(--q-accent);
+          text-shadow: 2px 2px 0 var(--q-ink);
+        }
+
+        .quest-weather-picked img { width: 48px; height: 48px; image-rendering: pixelated; }
+
+        /* The sky over the map after a Weather Vane (pointer events pass through) */
+        .quest-sky {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          transition: background-color 1s;
+        }
+
+        .quest-sky-sunny { background: radial-gradient(circle at 80% 0%, rgba(255, 230, 140, .35), rgba(255, 200, 90, .08) 60%); }
+        .quest-sky-cloudy { background: rgba(70, 76, 98, .22); }
+        .quest-sky-foggy { background: linear-gradient(180deg, rgba(225, 228, 238, .38), rgba(225, 228, 238, .18)); }
+
+        .quest-sky-rainy,
+        .quest-sky-stormy {
+          background-image: repeating-linear-gradient(105deg, transparent 0 14px, rgba(200, 220, 255, .35) 14px 15px, transparent 15px 31px);
+          background-size: 62px 62px;
+          animation: quest-rain .45s linear infinite;
+        }
+
+        .quest-sky-rainy { background-color: rgba(40, 70, 120, .18); }
+        .quest-sky-stormy { background-color: rgba(20, 22, 50, .34); animation: quest-rain .3s linear infinite, quest-lightning 9s steps(1) infinite; }
+
+        @keyframes quest-rain { to { background-position: -12px 62px; } }
+
+        @keyframes quest-lightning {
+          0%, 61%, 63%, 100% { background-color: rgba(20, 22, 50, .34); }
+          62% { background-color: rgba(240, 240, 255, .35); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .quest-sky, .quest-bridge, .quest-echo-ring { animation: none !important; }
+        }
       </style>
 
       <div class="quest-root" id="quest-root">
         <div class="quest-stage" data-quest="stage"></div>
+        <div class="quest-sky" data-quest="sky" hidden></div>
 
         <form class="quest-panel quest-window" data-quest="loginScreen" data-quest-action="submit->login" hidden>
           <h1>The Acid Quest</h1>

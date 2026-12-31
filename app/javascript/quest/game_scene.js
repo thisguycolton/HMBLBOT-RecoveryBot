@@ -7,7 +7,7 @@ import {
 } from "./world/paths";
 import { F, X, XF, EXTRA_GID, WATER_PAIRS, SWAY_PAIRS, FOG_PAIRS, VILLAGER_WALK, VILLAGER_VARIANTS, STALL, waterFrame } from "./world/tiles";
 import { placeName } from "./world/names";
-import { ENCOUNTERS, rollEncounterKind, SPACING_BY_KIND, OPEN_ROAD, GATED_KINDS, GATE_CHANCE } from "./encounters";
+import { ENCOUNTERS, rollEncounterKind, SPACING_BY_KIND, OPEN_ROAD, GATED_KINDS, GATE_CHANCE, OPENING_KIND, LIGHTHOUSE_REACH } from "./encounters";
 import {
   TOOL_TYPES, TOOL_NAMES, TOOL_A, normalizeTools, usesLeft, canAfford, missingTool, useTool, addTool, makeTool, describeTool,
 } from "./tools";
@@ -28,8 +28,17 @@ export const STATE_VERSION = 3;
 const PLATE = { visited: 0x5d5a6e, mystery: 0xe8b33c, start: 0xf2e9c9, fog: 0x8d8a9e };
 // Fog lifts this far (tiles, in every direction) around every place the group has been
 const FOG_LIFT = 2;
-const KIND_ICONS = { mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull", cannon: "icon_projectile", memory: "icon_gem" };
-const KIND_COLORS = { mystery: 0xe8b33c, merchant: 0x854c30, campfire: 0xd27d2c, ghost: 0x5b6ee1, cannon: 0x57546f, memory: 0x2c8c9c };
+// ...and this far around the traveler with a spirit lantern, or under a sunny sky
+const LANTERN_LIFT = 5;
+const SUNNY_LIFT = 4;
+const KIND_ICONS = {
+  mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull", cannon: "icon_projectile", memory: "icon_gem",
+  echo: "icon_echo", bridge: "icon_bridge", lighthouse: "icon_lighthouse", vane: "icon_vane",
+};
+const KIND_COLORS = {
+  mystery: 0xe8b33c, merchant: 0x854c30, campfire: 0xd27d2c, ghost: 0x5b6ee1, cannon: 0x57546f, memory: 0x2c8c9c,
+  echo: 0xb4523a, bridge: 0x945848, lighthouse: 0x3e6f9e, vane: 0x6b7a8f,
+};
 export const ITEM_NAMES = TOOL_NAMES;
 export const ITEM_A = TOOL_A;
 const OBSTACLE_NAMES = { ford: "A river", boulder: "A boulder", log: "A fallen tree", climb: "A cliff" };
@@ -226,6 +235,8 @@ export default class GameScene extends Phaser.Scene {
       this.anims.create({ key: "campfire", frames: extra(["campfire_0", "campfire_1", "campfire_2", "campfire_1"]), frameRate: 6, repeat: -1 });
       this.anims.create({ key: "ghost", frames: extra(["ghost_0", "ghost_1"]), frameRate: 3, repeat: -1 });
       this.anims.create({ key: "memory", frames: extra(["memory_0", "memory_0", "memory_1", "memory_1"]), frameRate: 2, repeat: -1 });
+      this.anims.create({ key: "lighthouse-lit", frames: extra(["lighthouse_lit_0", "lighthouse_lit_1"]), frameRate: 2, repeat: -1 });
+      this.anims.create({ key: "vane", frames: extra(["vane_0", "vane_0", "vane_0", "vane_1"]), frameRate: 2, repeat: -1 });
       for (let v = 0; v < VILLAGER_VARIANTS; v++) {
         for (const [dir, frames] of Object.entries(VILLAGER_WALK)) {
           this.anims.create({ key: `villager${v}-${dir}`, frames: extra(frames.map((n) => `villager${v}_${n}`)), frameRate: 6, repeat: -1 });
@@ -364,14 +375,18 @@ export default class GameScene extends Phaser.Scene {
   // and along the roads themselves (the stops at their ends stay hidden until reached)
   liftedFog() {
     const lifted = new Set();
-    const lift = (x, y) => {
-      for (let dy = -FOG_LIFT; dy <= FOG_LIFT; dy++) for (let dx = -FOG_LIFT; dx <= FOG_LIFT; dx++) lifted.add(key(x + dx, y + dy));
+    const lift = (x, y, r = FOG_LIFT) => {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) lifted.add(key(x + dx, y + dy));
     };
     for (const [k, t] of Object.entries(this.grid)) {
       if (t.visited) lift(...parse(k));
       else if (t.type !== "topic") lifted.add(k);
+      // a lit lighthouse clears the fog far around it
+      if (t.lit) lift(...parse(k), LIGHTHOUSE_REACH);
     }
-    lift(this.state.current_position.x, this.state.current_position.y);
+    const { x, y } = this.state.current_position;
+    const far = usesLeft(this.tools || [], "lantern") > 0 ? LANTERN_LIFT : this.state.weather?.kind === "sunny" ? SUNNY_LIFT : FOG_LIFT;
+    lift(x, y, far);
     return lifted;
   }
 
@@ -541,6 +556,23 @@ export default class GameScene extends Phaser.Scene {
       }
       if (kind === "cannon") {
         this.addSprite("extra", XF(tile.visited ? "cannon_smoke" : "cannon"), cx, cy - 2, tile.visited ? 0.6 : 1);
+        continue;
+      }
+      if (kind === "echo") {
+        this.addSprite("extra", XF("canyon"), cx, cy - 2, tile.visited ? 0.6 : 1);
+        continue;
+      }
+      if (kind === "bridge") {
+        this.addSprite("extra", XF("planks"), cx, cy - 1, tile.visited ? 0.55 : 1);
+        continue;
+      }
+      if (kind === "lighthouse") {
+        if (tile.lit) this.addSprite("extra", XF("lighthouse_lit_0"), cx, cy - 3, 1, "lighthouse-lit");
+        else this.addSprite("extra", XF("lighthouse_dark"), cx, cy - 3, tile.visited ? 0.7 : 1);
+        continue;
+      }
+      if (kind === "vane") {
+        this.addSprite("extra", XF("vane_0"), cx, cy - 3, tile.visited ? 0.55 : 1, tile.visited ? null : "vane");
         continue;
       }
 
@@ -716,6 +748,8 @@ export default class GameScene extends Phaser.Scene {
       if (branch.end) {
         let kind = rollEncounterKind(Math.random());
         if (SPACING_BY_KIND[kind] && this.kindNear(kind, branch.end, SPACING_BY_KIND[kind])) kind = "topic";
+        // a brand-new journey's first road leads to Echo Canyon
+        if (!this.state.history?.length && !Object.values(this.grid).some((t) => tileKind(t) === OPENING_KIND)) kind = OPENING_KIND;
         // a Memory Stone needs something to remember
         if (kind === "memory" && !this.state.history?.some((h) => h.topic_id && !h.passed)) kind = "topic";
         // A locked gate guards some of the rarer stops. Never on the first branch from a stop,
@@ -767,6 +801,9 @@ export default class GameScene extends Phaser.Scene {
           y: t.y,
           distance: r.route.length,
           name: placeName(this.world, t.x, t.y),
+          kind: stop.kind,
+          // the opening tile is always one of the two roads Crossroads Chorus offers
+          featured: stop.kind === OPENING_KIND && !this.state.history?.length,
           hint: this.forkHint(stop, enc, cat) + gate,
           icon: KIND_ICONS[stop.kind] ?? cat?.icon ?? "icon_path_follow",
           color: KIND_COLORS[stop.kind] ?? cat?.color ?? 0x597dce,
@@ -850,6 +887,16 @@ export default class GameScene extends Phaser.Scene {
 
   checkHelp() {
     if (!this.moving && !this.locked && this.needsHelp()) this.onNeedsHelp?.();
+  }
+
+  // The lighthouse lights once enough voices carried its topic, and clears the fog around it
+  lightLighthouse(x, y) {
+    const tile = this.grid[key(x, y)];
+    if (!tile || tile.lit) return;
+    tile.lit = true;
+    this.onNotice?.("The lighthouse blazes to life. The fog rolls back for miles.");
+    this.redraw();
+    this.onChange?.();
   }
 
   // tool: a tool object (tools.js) or a tool type to roll
@@ -983,6 +1030,8 @@ export default class GameScene extends Phaser.Scene {
   // Called by QuestApp once the group has finished discussing a stop
   // outcome: { topic, passed }. A pass moves the journey on exactly like a share does.
   completeStop(x, y, { topic = null, passed = false } = {}) {
+    // a spirit lantern's light lasts a few stops
+    if (usesLeft(this.tools, "lantern") > 0) useTool(this.tools, "lantern");
     const k = key(x, y);
     const arrival = this.arrival?.x === x && this.arrival?.y === y ? this.arrival : this.describe(x, y);
     const topicTile = this.grid[k]?.type === "topic" ? this.grid[k] : null;

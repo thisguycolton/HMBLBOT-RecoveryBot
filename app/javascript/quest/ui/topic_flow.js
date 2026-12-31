@@ -1,11 +1,14 @@
 import { ENCOUNTERS, MERCHANT_PRICE, OPEN_ROAD, APPROACHES, DEFAULT_APPROACH } from "../encounters";
 import { describeTool } from "../tools";
 import { pickLenses, randomLens, modesForTopic } from "../sharing";
+import { voiceTiles } from "./voice_tiles";
 
-// The topic card: ENCOUNTER -> (APPROACH) -> TOPIC -> CHOOSE YOUR PATH -> SHARE (as many people
-// as want to) -> CONTINUE. Pass is offered at every step and simply moves the journey on.
-// Regular stops open on the approach dial (safe / curious / risky / chaos); any of them can
-// instead revisit a topic from earlier in the journey, as the Memory Stone does.
+// The topic card: ENCOUNTER -> TOPIC -> CHOOSE YOUR PATH -> SHARE (as many people as want to)
+// -> CONTINUE. Pass is offered at every step and simply moves the journey on.
+// Regular stops open straight on a topic. Only if the room doesn't like it does the approach
+// dial come up (safe / curious / risky / chaos); any of them can instead revisit a topic from
+// earlier in the journey, as the Memory Stone does.
+// Whole-room tiles (Echo Canyon, Bridge of Voices, Weather Vane) live in voice_tiles.js.
 //
 // deps: {
 //   el: { head, icon, label, stage },          card elements
@@ -18,10 +21,11 @@ import { pickLenses, randomLens, modesForTopic } from "../sharing";
 //   usedModes(topicId) -> [mode keys]           lenses already used on this topic
 //   earlier() -> [{ topic, category_id, used }]  topics shared earlier this journey, newest first
 //   rollReward() -> tool                         what the merchant's offers pay out
-//   lantern: { left(), use() }                  spirit lantern: lets someone else share
 //   onResolve({ stop, topic, passed, reward }), onLeave()
 // }
 const SHARE_SECONDS = 180;
+// Card header colours for the whole-room tiles (they keep them whatever topic they draw)
+const TILE_HEADS = { echo: "#b4523a", bridge: "#945848", lighthouse: "#3e6f9e", vane: "#6b7a8f" };
 
 export default class TopicFlow {
   constructor(deps) {
@@ -47,11 +51,13 @@ export default class TopicFlow {
 
     if (stop.kind === "merchant") return this.showOffer();
     if (stop.kind === "memory") return this.showRevisit({ stone: true });
-    if (this.encounter.dial) return this.showDial();
+    if (stop.kind === "echo") return this.showEcho();
+    if (stop.kind === "vane") return this.showVane();
     this.loading();
     this.setTopic(await this.drawOne());
     this.log("draw", this.fields({ approach: this.encounter.approach }));
     if (stop.kind === "ghost") return this.showGhost();
+    if (stop.kind === "bridge") return this.showBridge();
     if (stop.kind === "mystery") {
       // Chaos: the road picks the topic and the way in; the group can still change either
       this.lens = randomLens(this.topicModes());
@@ -84,9 +90,13 @@ export default class TopicFlow {
       stop.kind === "help" ? (stop.mode === "merchant" ? "A story for the merchant" : "Calling a friend") :
       this.encounter.label;
     this.el.head.style.background = mystery ? "#e8b33c" : stop.kind === "campfire" ? "#d27d2c" :
-      stop.kind === "merchant" ? "#854c30" : stop.kind === "ghost" ? "#3b3f6e" : category ? this.hex(category.color) : "#597dce";
+      stop.kind === "merchant" ? "#854c30" : stop.kind === "ghost" ? "#3b3f6e" : TILE_HEADS[stop.kind] ||
+      (category ? this.hex(category.color) : "#597dce");
     this.el.head.classList.toggle("quest-card-head-dark", mystery);
-    const kindIcon = { mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull" }[stop.kind];
+    const kindIcon = {
+      mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull",
+      echo: "icon_echo", bridge: "icon_bridge", lighthouse: "icon_lighthouse", vane: "icon_vane",
+    }[stop.kind];
     const showCategory = category && (this.topic || !kindIcon);
     this.el.icon.src = this.iconUrl(showCategory ? category.icon : kindIcon || "icon_path_follow");
     this.el.label.textContent = [label, category?.title].filter(Boolean).join(" · ");
@@ -162,28 +172,32 @@ export default class TopicFlow {
 
   // ---------- choice vs. risk ----------
 
-  // "Which way in?" The room picks how much say it wants over the topic. Enter = curious.
+  // "Not this one?" Only when the room doesn't like the topic it was shown: it picks how much
+  // say it wants over the next one. Enter = curious (another random topic from here).
   showDial() {
     const cat = this.category?.title || OPEN_ROAD.title;
-    const choose = (a) => () => this.approachWith(a.key);
+    const choose = (a) => () => this.approachWith(a.key, { different: true });
+    const shown = this.topic;
     this.options = APPROACHES.map(choose);
     fill(this.el.stage,
       h("div", { class: "quest-dial" },
-        h("p", { class: "quest-path-title" }, "Which way in? Ask the room:"),
+        h("p", { class: "quest-path-title" }, "Not this one? Say the way in:"),
         h("div", { class: "quest-choices" }, ...APPROACHES.map((a, i) =>
           choice(i + 1, a.key === DEFAULT_APPROACH ? `${a.name} \u00b7 Enter` : a.name,
             a.detail(cat) + (a.courage ? " \u00b7 earns Courage" : ""), this.iconUrl(a.icon), choose(a))))),
       this.reward(),
-      h("div", { class: "quest-inline-actions" }, this.revisitLink(() => this.showDial())),
+      h("div", { class: "quest-inline-actions" },
+        shown ? h("button", { class: "quest-link", type: "button", onclick: () => { this.setTopic(shown); this.showLenses(); } }, "Back to the topic") : null,
+        this.revisitLink(() => this.showDial())),
       this.footer([this.passButton()]),
     );
   }
 
-  async approachWith(key) {
+  async approachWith(key, { different = false } = {}) {
     this.approach = key;
-    if (key === "safe") return this.showSafe();
+    if (key === "safe") return this.showSafe(different && this.topic?.id ? [this.topic.id] : []);
     this.loading();
-    this.setTopic(await this.drawOne());
+    this.setTopic(await this.drawOne(different));
     this.log("draw", this.fields({ approach: key }));
     if (key === "chaos") {
       this.lens = randomLens(this.topicModes());
@@ -196,7 +210,7 @@ export default class TopicFlow {
   async showSafe(shown = []) {
     this.loading();
     const topics = await this.draw({ categoryId: this.category?.id ?? null, count: 3, exclude: [...this.exclude(), ...shown] });
-    if (!topics.length) return this.approachWith(DEFAULT_APPROACH);
+    if (!topics.length) return this.approachWith(DEFAULT_APPROACH, { different: true });
     const pickTopic = (t) => () => {
       this.setTopic(t);
       this.log("draw", this.fields({ approach: "safe" }));
@@ -232,8 +246,7 @@ export default class TopicFlow {
     const earlier = this.earlierTopics().slice(0, 4);
     if (!earlier.length) {
       // a Memory Stone before anything has been shared: it's just a quiet stop
-      this.approach = DEFAULT_APPROACH;
-      return this.showDial();
+      return this.approachWith(DEFAULT_APPROACH);
     }
     const go = (e) => () => this.revisit(e);
     this.options = earlier.map(go);
@@ -274,7 +287,7 @@ export default class TopicFlow {
       this.flavor(),
       this.topicHeading(),
       this.reward(),
-      h("p", { class: "quest-muted" }, "The spirit lantern lets someone else share on a later topic."),
+      h("p", { class: "quest-muted" }, "A spirit lantern lights the fog around you for a few stops."),
       this.footer([
         h("button", { class: "quest-btn", type: "button", onclick: () => this.showLenses() }, "Take the ghost's question"),
         h("button", { class: "quest-btn quest-btn-pass", type: "button", onclick: () => this.pass() }, "Not today"),
@@ -311,7 +324,9 @@ export default class TopicFlow {
       h("div", { class: "quest-inline-actions" },
         h("button", { class: "quest-link", type: "button", onclick: () => this.showLenses() }, "Other paths"),
         this.stop.kind === "merchant" || this.approach === "risky" || this.approach === "revisit" ? null :
-          h("button", { class: "quest-link", type: "button", onclick: () => this.redraw() }, "Different topic"),
+          // at regular stops, "Different topic" opens the way-in dial (safe / curious / risky / chaos)
+          h("button", { class: "quest-link", type: "button", onclick: () => (this.encounter.dial ? this.showDial() : this.redraw()) },
+            this.encounter.dial ? "Not this one? Different topic" : "Different topic"),
         checkIn,
         this.encounter.dial ? this.revisitLink(() => this.showLenses()) : null,
       ),
@@ -349,6 +364,7 @@ export default class TopicFlow {
     this.chimeButton = h("button", { class: "quest-link", type: "button", onclick: () => this.toggleChime(), title: "Soft chime at 3 minutes" });
 
     fill(this.el.stage, 
+      this.stop.kind === "lighthouse" ? this.lighthouseMeter() : null,
       this.topicHeading(),
       h("div", { class: "quest-lens-prompt" },
         this.lens?.icon_name ? h("img", { src: this.iconUrl(this.lens.icon_name), alt: "" }) : null,
@@ -362,10 +378,9 @@ export default class TopicFlow {
       h("div", { class: "quest-inline-actions" },
         h("button", { class: "quest-link", type: "button", onclick: () => this.changeLens() }, "Choose a different path")),
       this.footer([
-        this.lantern?.left() > 0
-          ? h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Uses one spirit lantern charge", onclick: () => this.nextSharer() },
-              `Someone else shares \u00b7 lantern \u00d7${this.lantern.left() === Infinity ? "\u221e" : this.lantern.left()}`)
-          : null,
+        // Always there: anyone moved by the topic says "Lantern" and shares next (L)
+        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Someone else wants to share on this topic (L)", onclick: () => this.nextSharer() },
+          "Someone else shares \u00b7 say \u201cLantern\u201d"),
         h("button", { class: "quest-btn", type: "button", onclick: () => this.finish() }, "Continue the journey"),
         this.passButton(),
       ]),
@@ -397,8 +412,6 @@ export default class TopicFlow {
   }
 
   nextSharer() {
-    if (!(this.lantern?.left() > 0)) return;
-    this.lantern.use();
     this.logShare();
     this.stopTimer();
     this.showShare(true);
@@ -408,16 +421,18 @@ export default class TopicFlow {
     // count the current turn if someone claimed it, or if nobody used the timer at all
     if (this.turnClaimed || this.shares === 0) this.logShare();
     this.stopTimer();
-    this.onResolve({ stop: this.stop, topic: this.topic, passed: false, reward: this.pendingReward });
+    this.onResolve({ stop: this.stop, topic: this.topic, passed: false, reward: this.pendingReward, lit: this.lighthouseLit() });
   }
 
   pass() {
     this.stopTimer();
+    // a round the room already took part in just moves on
+    if (this.voices || this.planks) return this.finishRound();
     if (this.shares === 0) {
       this.log("pass", this.fields({}));
       this.onResolve({ stop: this.stop, topic: this.topic, passed: true, message: "Some paths aren't ours to walk today." });
     } else {
-      this.onResolve({ stop: this.stop, topic: this.topic, passed: false, reward: this.pendingReward });
+      this.onResolve({ stop: this.stop, topic: this.topic, passed: false, reward: this.pendingReward, lit: this.lighthouseLit() });
     }
   }
 
@@ -470,7 +485,9 @@ export default class TopicFlow {
     const n = Number(e.key);
     if (n >= 1 && n <= (this.options?.length || 0)) { this.options[n - 1](); return true; }
     if (e.key === "p" || e.key === "P") { this.pass(); return true; }
-    if (e.key === "Enter" && this.el.stage.querySelector(".quest-dial")) { this.approachWith(DEFAULT_APPROACH); return true; }
+    if ((e.key === "l" || e.key === "L") && this.timerButton?.isConnected) { this.nextSharer(); return true; }
+    if (e.key === "Enter" && this.el.stage.querySelector(".quest-dial")) { this.approachWith(DEFAULT_APPROACH, { different: true }); return true; }
+    if (this.tileKey?.(e)) return true;
     if (e.key === " " && this.timerButton?.isConnected) { this.toggleTimer(); return true; }
     if (e.key === "Enter" && this.timerButton?.isConnected) { this.finish(); return true; }
     return false;
@@ -489,7 +506,7 @@ export default class TopicFlow {
   // Curated difficulty is a preference, never a filter: the ghost and a RISKY choice lean deep,
   // a campfire leans gentle. Unset topics count as standard.
   preferredDifficulty() {
-    if (this.stop.kind === "campfire") return "gentle";
+    if (this.stop.kind === "campfire" || this.stop.kind === "bridge") return "gentle";
     if (this.stop.kind === "ghost" || this.approach === "risky") return "deep";
     return null;
   }
@@ -501,7 +518,7 @@ export default class TopicFlow {
     // topic") the group stays in the category of the topic they were shown
     // (so can RISKY and CHAOS on the dial)
     const anywhere = !different &&
-      (["mystery", "campfire", "ghost"].includes(this.stop.kind) || ["risky", "chaos"].includes(this.approach));
+      (["mystery", "campfire", "ghost", "bridge", "lighthouse"].includes(this.stop.kind) || ["risky", "chaos"].includes(this.approach));
     const categoryId = anywhere ? null : this.category?.id ?? null;
     const [topic] = await this.draw({ categoryId, count: 1, exclude, difficulty: this.preferredDifficulty() });
     return topic || { id: null, title: this.category?.title || "Open share", subtitle: "Share whatever is on your heart today." };
@@ -567,3 +584,6 @@ function chime() {
     });
   } catch {}
 }
+
+// Echo Canyon, Bridge of Voices, Weather Vane and the Lighthouse meter
+Object.assign(TopicFlow.prototype, voiceTiles);

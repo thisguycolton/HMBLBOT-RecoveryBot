@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import GameScene, { newGameState, ITEM_NAMES, ITEM_A } from "./game_scene";
-import { makeTool, usesLeft, useTool, describeTool, toolIcon, TOOLBAR_SLOTS, TOOL_TYPES } from "./tools";
-import { LEGENDARY_CHANCE, OPEN_ROAD } from "./encounters";
+import { makeTool, describeTool, toolIcon, TOOLBAR_SLOTS, TOOL_TYPES } from "./tools";
+import { LEGENDARY_CHANCE, OPEN_ROAD, WEATHER, WEATHER_STOPS } from "./encounters";
 import JourneyLog from "./journey";
 import { RESOURCES, addResources } from "./resources";
 import TopicFlow from "./ui/topic_flow";
@@ -231,9 +231,10 @@ export default class QuestApp {
     this.show("game");
     this.el.joinCode.textContent = session.join_code;
     this.updateHud();
+    this.renderSky();
 
     const icons = Object.fromEntries(
-      [...this.allCategories.map((c) => c.icon), ...Object.values(ITEM_ICONS), "icon_interrogation", "icon_flag", "icon_path_follow", "icon_skull", "icon_projectile", "icon_visibility_off", OPEN_ROAD.icon]
+      [...this.allCategories.map((c) => c.icon), ...Object.values(ITEM_ICONS), "icon_interrogation", "icon_flag", "icon_path_follow", "icon_skull", "icon_projectile", "icon_visibility_off", "icon_echo", "icon_bridge", "icon_lighthouse", "icon_vane", OPEN_ROAD.icon]
         .map((n) => [n, iconUrl(n)])
     );
 
@@ -271,6 +272,7 @@ export default class QuestApp {
 
   destroyGame() {
     this.flow?.close();
+    if (this.el.sky) this.el.sky.hidden = true;
     if (this.game) {
       this.game.destroy(true);
       this.game = null;
@@ -321,7 +323,7 @@ export default class QuestApp {
   // Every journey log entry goes through here, so shares can add to the group's resources
   logEntry(kind, fields = {}) {
     this.log.add(kind, fields);
-    if (kind !== "share") return;
+    if (kind !== "share" && kind !== "round") return;
     addResources((this.state.resources ||= {}), { kind, ...fields });
     this.updateHud();
   }
@@ -339,9 +341,11 @@ export default class QuestApp {
       span.append(img, value);
       return span;
     };
+    const sky = this.state.weather && WEATHER.find((w) => w.key === this.state.weather.kind);
     this.el.items.replaceChildren(
       counter("icon_coin", "trail coins", `×${this.state.coins || 0}`),
       ...RESOURCES.map((r) => counter(r.icon, r.name, String(this.state.resources?.[r.key] || 0), "quest-item quest-resource")),
+      ...(sky ? [counter(sky.icon, `${sky.name} sky for ${this.state.weather.left} more stop${this.state.weather.left === 1 ? "" : "s"}`, sky.name, "quest-item quest-resource")] : []),
     );
     this.renderToolbar();
   }
@@ -482,13 +486,6 @@ export default class QuestApp {
       categories: this.categories,
       allCategories: this.allCategories,
       rollReward: () => makeTool(this.scene?.neededItem() ?? TOOL_TYPES[Math.floor(Math.random() * TOOL_TYPES.length)]),
-      lantern: {
-        left: () => usesLeft(this.state.tools || [], "lantern"),
-        use: () => {
-          useTool(this.state.tools, "lantern");
-          this.updateHud();
-        },
-      },
       excludeIds: () => [...(this.state.used_topic_ids || [])],
       onResolve: (outcome) => this.resolveStop(outcome),
     });
@@ -497,9 +494,13 @@ export default class QuestApp {
     this.flow.open(stop, category);
   }
 
-  resolveStop({ stop, topic, passed, message, reward }) {
+  resolveStop({ stop, topic, passed, message, reward, rewardFrom, lit, weather }) {
     this.closeCard();
-    if (reward && !passed) this.payReward(reward);
+    if (reward && !passed) this.payReward(reward, rewardFrom);
+    if (lit) this.scene?.lightLighthouse(stop.x, stop.y);
+    // the sky an earlier Weather Vane set moves on a stop; a new call replaces it
+    this.tickWeather();
+    if (weather) this.state.weather = { kind: weather, left: WEATHER_STOPS };
     if (stop.kind === "help") {
       this.finishHelp(stop, topic, passed);
       return;
@@ -508,12 +509,30 @@ export default class QuestApp {
     this.state.coins = (this.state.coins || 0) + 1;
     if (topic?.id && !passed) this.rememberModes(topic.id);
     this.scene?.completeStop(stop.x, stop.y, { topic, passed });
+    this.renderSky();
+    this.updateHud();
     if (message) this.notice(message);
     setTimeout(() => this.showFork(), 700);
   }
 
+  // ---------- weather (Weather Vane): the look of the map for a few stops ----------
+
+  tickWeather() {
+    const w = this.state.weather;
+    if (!w) return;
+    w.left -= 1;
+    if (w.left <= 0) delete this.state.weather;
+  }
+
+  renderSky() {
+    const kind = this.state?.weather?.kind;
+    if (!this.el.sky) return;
+    this.el.sky.hidden = !kind;
+    this.el.sky.className = kind ? `quest-sky quest-sky-${kind}` : "quest-sky";
+  }
+
   // Merchant wares pay out when finished. The mystery topic may hold a legendary tool.
-  payReward(reward) {
+  payReward(reward, from = "The merchant") {
     if (!this.scene) return;
     if (reward.hidden) {
       const type = this.scene.neededItem();
@@ -521,7 +540,7 @@ export default class QuestApp {
       const tool = makeTool(type, legendary ? { legendary: true } : { min: 4 });
       this.scene.giveItem(tool, legendary ? `The mystery topic held a treasure: ${describeTool(tool)}!` : `The mystery topic held: ${describeTool(tool)}.`);
     } else {
-      this.scene.giveItem(reward, `The merchant pays you: ${describeTool(reward)}.`);
+      this.scene.giveItem(reward, `${from} ${from === "The merchant" ? "pays" : "gives"} you: ${describeTool(reward)}.`);
     }
   }
 

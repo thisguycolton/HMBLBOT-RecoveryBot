@@ -117,7 +117,7 @@ await load({ ...base, current_position: { x: 0, y: 0 }, tools: [],
     "-1,0": { type: "path" }, "-2,0": { type: "path" }, "-3,0": { type: "topic", category_id: 1, visited: false } } });
 await tap({ x: 0, y: 0 }, -3, 0); await modalOpen(); await page.waitForSelector(".quest-choice");
 await throughDial(); await page.keyboard.press("1"); await page.waitForSelector(".quest-lens-prompt");
-ok(!(await page.$('button:has-text("Someone else shares")')), "no lantern: 'someone else shares' is not offered");
+ok(await page.$('button:has-text("Someone else shares")'), "'someone else shares' needs no lantern");
 await page.click('button:has-text("Continue the journey")'); await page.waitForTimeout(1300);
 await tap({ x: -3, y: 0 }, 3, 0); await modalOpen();
 await page.waitForSelector('button:has-text("Take the ghost")');
@@ -129,16 +129,16 @@ t = await toolsOf();
 const lantern = t.find((x) => x.type === "lantern");
 ok(lantern && lantern.uses >= 1 && lantern.uses <= 3, `lantern earned: ${JSON.stringify(lantern)}`);
 
-console.log("lantern lets someone else share");
+console.log("the lantern lights the fog for a few stops");
 await load({ ...base, current_position: { x: 0, y: 0 }, tools: [{ id: "l", type: "lantern", uses: 1, max: 1, legendary: false }],
   grid: { "0,0": { type: "start", visited: true }, "1,0": { type: "path" }, "2,0": { type: "path" }, "3,0": { type: "topic", category_id: 1, visited: false } } });
 await tap({ x: 0, y: 0 }, 3, 0); await modalOpen(); await page.waitForSelector(".quest-choice");
 await throughDial(); await page.keyboard.press("1"); await page.waitForSelector(".quest-lens-prompt");
-ok(await page.$('button:has-text("Someone else shares")'), "with a lantern the button appears");
 await page.screenshot({ path: "f4-share.png" });
 await page.click('button:has-text("Someone else shares")'); await page.waitForTimeout(300);
-ok(!(await page.$('button:has-text("Someone else shares")')), "the lantern's only use is spent");
+ok(await page.$('button:has-text("Someone else shares")'), "someone else sharing spends nothing");
 await page.click('button:has-text("Continue the journey")'); await page.waitForTimeout(1300);
+ok(!(await toolsOf()).some((x) => x.type === "lantern"), "the lantern's one stop of light is used up");
 const j = await page.evaluate(async (id) => (await fetch(`/api/v1/quest_sessions/${id}/journey`)).json(), session.id);
 console.log("   stories shared so far:", j.stats.stories_shared);
 

@@ -9,11 +9,20 @@ icon: gamepad-2
 
 ## Play
 
-1. Open **The Acid Quest** from the sidebar's extras.
-2. Start a session and share the **join code** with the people playing with you.
-3. Move across the map. At each stop, read the topic and share around the room.
-4. Decide together how much risk to take, spend resources, and open new paths.
+It's made for a Zoom meeting: one person (the Guide) opens the game and shares their screen. Nobody else needs to open anything. The room plays with their voices, and the Guide taps what they hear.
 
-The storyteller keeps the tale going between topics. Your progress is saved, so you can pick it back up next meeting.
+1. Open **The Acid Quest** from the sidebar's extras, start a journey and share your screen.
+2. **The road forks:** two roads show up, each with one big word. On three, everyone says the one they want and the Guide taps it. Can't decide? "Tie" takes the gentler road. "More roads" shows every place in reach.
+3. **Each stop holds a topic.** If the room doesn't like it, "Not this one? Different topic" lets the room choose how to get another: Safe (pick from three), Curious (another at random), Risky or Chaos.
+4. **Share like any meeting.** Anyone who wants to share next on the same topic says "Lantern". If a topic isn't yours today, say "Pass". Passing always counts, and nothing anyone says is written down.
 
-> [!TIP] It works best on a shared screen, with one person driving and everyone deciding.
+Your progress is saved, so you can pick it back up next meeting.
+
+## Stops where everyone joins in
+
+- **Echo Canyon** (where every journey starts): everyone calls out one word for how they're arriving.
+- **Bridge of Voices:** go around the room with a sentence or two each. Every voice lays a plank, and saying "pass" lays one too. Five planks and you cross.
+- **Lighthouse:** when three people share on its topic, it lights and clears the fog for miles.
+- **Weather Vane:** everyone calls out the weather of their week. The one heard most sets the sky over the map for a few stops.
+
+> [!TIP] Keys for the Guide: 1–4 pick, Space taps a voice at the canyon or bridge, L lets someone else share, P passes, T takes the gentler road at a fork.

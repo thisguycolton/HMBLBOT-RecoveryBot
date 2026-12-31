@@ -119,7 +119,10 @@ class QuestStoryGenerator
     "mystery" => "a mysterious shimmering stop", "merchant" => "a wandering merchant's cart", "campfire" => "a campfire",
     "ghost" => "a ghost by the road", "cannon" => "an old cannon", "memory" => "a humming Memory Stone",
     "house" => "a village house", "well" => "a village well", "castle" => "a castle",
+    "echo" => "Echo Canyon", "bridge" => "a river with no bridge", "lighthouse" => "a dark lighthouse on a cliff",
+    "vane" => "an old weather vane",
   }.freeze
+  WEATHER = { "sunny" => "sunny", "cloudy" => "cloudy", "rainy" => "rainy", "stormy" => "stormy", "foggy" => "foggy" }.freeze
   OBSTACLES = { "ford" => "a river (by boat)", "boulder" => "a boulder (with a pickaxe)", "log" => "a fallen tree (with an axe)", "climb" => "a cliff (by rope)" }.freeze
   APPROACHES = { "risky" => " (taking a risk)", "chaos" => " (leaving it to chance)", "revisit" => " (returning to it)" }.freeze
 
@@ -136,6 +139,16 @@ class QuestStoryGenerator
     when "obstacle" then (o = OBSTACLES[e.dig(:data, "obstacle")]) && "crossed #{o}"
     when "help" then e.dig(:data, "mode") == "friend" ? "a friend came to help" : "a merchant helped them on"
     when "gate" then e.dig(:data, "opened") ? "voted to open a locked gate" : nil
+    when "round" then describe_round(e)
+    end
+  end
+
+  # Whole-room moments: the party acts as one, so these never single anyone out
+  def describe_round(e)
+    case e[:encounter]
+    when "echo" then "everyone called a word into Echo Canyon"
+    when "bridge" then e.dig(:data, "built") ? "built a bridge together, a plank for every voice" : "laid planks toward a bridge together"
+    when "vane" then (w = WEATHER[e.dig(:data, "weather")]) && "called the weather together; the sky turned #{w}"
     end
   end
 end
