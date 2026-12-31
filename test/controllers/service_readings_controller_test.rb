@@ -18,7 +18,8 @@ class ServiceReadingsControllerTest < ActionDispatch::IntegrationTest
     sign_in @admin
     get new_service_reading_url
     assert_response :success
-    assert_includes response.body, %(id="service-reading-editor-root" class="w-full self-start")
+    assert_includes response.body, %(id="service-readings-page")
+    assert_equal "New service reading | RecoveryBot", response.body[%r{<title>\s*(.*?)\s*</title>}m, 1]
   end
 
   test "only admins can open the form or save" do

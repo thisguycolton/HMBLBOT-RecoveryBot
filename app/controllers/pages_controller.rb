@@ -21,10 +21,13 @@ class PagesController < ApplicationController
     # A members-only book someone can't open (Book#locked_for?): the reader says how to get in
     # (MembersOnlyPage) in place of the chapter. HostDeck's ?screen=1 window lands here too.
     book = Book.find_by(slug: @book_slug)
+    @page_title = book&.visible_to?(current_user) ? "#{book.title} | RecoveryBot" : "RecoveryBot"
+    @props = { bookSlug: @book_slug, chapterSlug: @chapter_slug }
     return unless book&.visible_to?(current_user) && book.locked_for?(current_user)
 
     store_location_for(:user, request.fullpath) unless user_signed_in?
     @members_only = MembersOnly.json(book, current_user)
+    @props[:membersOnly] = @members_only
     render :reader, status: :forbidden
   end
   def library; end # title: the layout's own "RecoveryBot"

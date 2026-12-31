@@ -16,6 +16,20 @@ namespace :smoke do
     group.memberships.find_or_create_by!(user: admin) { |m| m.role = "admin" }
     group.memberships.find_or_create_by!(user: member) { |m| m.role = "member" }
 
+    # Something to read: a reading, a service reading, and a book with a chapter
+    Reading.find_or_create_by!(title: "Smoke Test Reading") do |r|
+      r.user = member
+      r.content = "One day at a time."
+      r.published_at = 1.day.ago
+    end
+    ServiceReading.find_or_create_by!(title: "Smoke Test Preamble") { |r| r.source = "Smoke" }
+    book = Book.find_or_create_by!(slug: "smoke-book") { |b| b.title = "Smoke Book"; b.publicly_accessible = true }
+    book.chapters.find_or_create_by!(slug: "smoke-chapter") do |c|
+      c.title = "Smoke Chapter"
+      c.index = 1
+      c.content = "<p>Chapter text.</p>"
+    end
+
     puts "Member #{member.email}, site admin #{admin.email} (password #{password}), group /groups/#{group.slug}"
     puts "Start the server with ADMIN_EMAILS=#{admin_email} GROUPS_FOR_EVERYONE=1 so the admin is a site admin."
   end

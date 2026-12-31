@@ -9,7 +9,7 @@ class ReadingArchiveTest < ActionDispatch::IntegrationTest
 
     get "/readings", headers: { "User-Agent" => "Mozilla/5.0 Chrome" }
     assert_response :success
-    tags = JSON.parse(CGI.unescapeHTML(response.body[/data-tags="([^"]*)"/, 1]))
+    tags = JSON.parse(CGI.unescapeHTML(response.body[/data-props="([^"]*)"/, 1]))["tags"]
     mine = tags.find { |t| t["id"] == used.id }
     assert_equal 2, mine["count"]
     assert_nil tags.find { |t| t["id"] == unused.id }
@@ -20,15 +20,15 @@ class ReadingArchiveTest < ActionDispatch::IntegrationTest
     30.times { |i| Reading.create!(title: "Page test #{i}", content: "x", user: user, published_at: (i + 1).hours.ago) }
     Reading.create!(title: "Something else", source: "Daily Reflections", content: "x", user: user, published_at: 1.hour.ago)
     total = Reading.published.count
-    readings = ->(body) { JSON.parse(CGI.unescapeHTML(body[/data-readings="([^"]*)"/, 1])) }
+    readings = ->(body) { JSON.parse(CGI.unescapeHTML(body[/data-props="([^"]*)"/, 1]))["readings"] }
 
     get "/readings", headers: { "User-Agent" => "Mozilla/5.0 Chrome" }
     assert_equal ReadingsController::READINGS_PER_PAGE, readings.(response.body).size
-    assert_includes response.body, %(data-total="#{total}")
+    assert_equal total, JSON.parse(CGI.unescapeHTML(response.body[/data-props="([^"]*)"/, 1]))["total"]
 
     get "/readings?page=99", headers: { "User-Agent" => "Mozilla/5.0 Chrome" }
     last = (total / ReadingsController::READINGS_PER_PAGE.to_f).ceil
-    assert_includes response.body, %(data-page="#{last}")
+    assert_equal last, JSON.parse(CGI.unescapeHTML(response.body[/data-props="([^"]*)"/, 1]))["page"]
 
     get "/readings?q=daily+reflect", headers: { "User-Agent" => "Mozilla/5.0 Chrome" }
     assert_equal ["Something else"], readings.(response.body).map { |r| r["title"] }

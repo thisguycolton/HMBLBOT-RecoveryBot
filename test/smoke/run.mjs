@@ -58,7 +58,10 @@ const PAGES = [
   { path: "/schedule_polls", who: ["admin"] },
   { path: "/topicificator", who: ["visitor", "member"], bare: true }, // its own top bar (Navbar), not the shell
   { path: "/readings", who: ["visitor", "member"] },
+  { path: "/readings/mine", who: ["member"] },
+  { path: "/readings/new", who: ["member"], bare: true }, // the form: its own top bar (Navbar)
   { path: "/service_readings", who: ["member"] },
+  { path: "/books/smoke-book/chapters/smoke-chapter", who: ["visitor", "member"] },
   { path: "/privacy", who: ["visitor"] },
   { path: "/terms", who: ["visitor"] },
   { path: "/contact", who: ["visitor"] },
@@ -83,13 +86,17 @@ const MOVES = [
   { who: "visitor", from: "/privacy", to: "/terms", same: true, app: true }, // pages with props from Rails, in one section
   { who: "visitor", from: "/terms", to: "/contact", same: true, app: true },
   { who: "visitor", from: "/", to: "/groups/meetings", same: true, app: true },
-  { who: "member", from: "/recovery", to: "/readings", same: false, app: true }, // readings aren't in the app yet: a real load
+  { who: "member", from: "/recovery", to: "/readings", same: true, app: true },
+  { who: "visitor", from: "/readings", to: "/library", same: true, app: true },
+  { who: "member", from: "/readings/mine", to: "/readings", same: true, app: true },
+  { who: "member", from: "/service_readings", to: "/readings", same: true, app: true },
+  { who: "member", from: "/recovery", to: "/topicificator", same: false, app: true }, // the Topicificator stays its own page: a real load
 ];
 
 // The long session: these addresses one after another by tapping links, then Back through
 // some of them. Every page must draw, the shell must never be drawn again, and the open
 // WebSockets (Action Cable) must not pile up. Only with the one-app router on.
-const TOUR = ["/recovery", "/people", "/recovery/inventory", `/groups/${GROUP}`, "/library", "/people/me/hosting", "/privacy", "/recovery/gratitude", "/users/edit", "/groups", "/terms", "/recovery/steps", "/", "/people", `/groups/${GROUP}/meetings`];
+const TOUR = ["/recovery", "/people", "/recovery/inventory", `/groups/${GROUP}`, "/library", "/people/me/hosting", "/privacy", "/recovery/gratitude", "/users/edit", "/groups", "/terms", "/recovery/steps", "/readings", "/", "/people", `/groups/${GROUP}/meetings`];
 
 // Console noise that isn't a page failing. A 404 from the API is the empty smoke database
 // (no topics or readings); a 404 on a script or style is caught on its own (watch).
@@ -265,7 +272,7 @@ async function run() {
             await page.waitForURL((u) => new URL(u).pathname === m.from, { timeout: 10000 });
             await page.goForward();
             await page.waitForURL((u) => new URL(u).pathname === m.to, { timeout: 10000 });
-            const problem = await checkPage(page, {});
+            const problem = await checkPage(page, { bare: PAGES.find((x) => x.path === m.to)?.bare });
             const title = await page.title();
             if (problem) await fail(label, `after Back/Forward: ${problem}`, page);
             else if (m.same && m.app && !/RecoveryBot/.test(title)) await fail(label, `title after the move: ${title}`, page);

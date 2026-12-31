@@ -25,7 +25,7 @@ class GrapevineReadingsTest < ActionDispatch::IntegrationTest
   end
 
   def page_reading
-    JSON.parse(CGI.unescapeHTML(response.body[/data-reading="([^"]*)"/, 1]))
+    JSON.parse(CGI.unescapeHTML(response.body[/data-props="([^"]*)"/, 1]))["reading"]
   end
 
   test "around its meeting, anyone reads the whole thing, with the credit and the Grapevine link" do
@@ -72,7 +72,7 @@ class GrapevineReadingsTest < ActionDispatch::IntegrationTest
     grapevine_reading(meeting_on: 5.days.ago.to_date)
 
     get "/readings", headers: BROWSER
-    cards = JSON.parse(CGI.unescapeHTML(response.body[/data-readings="([^"]*)"/, 1]))
+    cards = JSON.parse(CGI.unescapeHTML(response.body[/data-props="([^"]*)"/, 1]))["readings"]
     card = cards.find { |c| c["title"] == "The Fellowship Is My Lifeline" }
     assert card["grapevine"]
     assert_operator card["preview"].size, :<=, Reading::EXCERPT_LENGTH

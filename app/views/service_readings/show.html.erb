@@ -1,23 +1,6 @@
-<% content_for :page_title, "#{@service_reading.title} | RecoveryBot" %>
-
-<script type="module">
-  import RefreshRuntime from "/vite-dev/@react-refresh";
-  RefreshRuntime.injectIntoGlobalHook(window);
-  window.$RefreshReg$ = () => { };
-  window.$RefreshSig$ = () => (type) => type;
-  window.__vite_plugin_react_preamble_installed__ = true;
-</script>
-
-
-<%= vite_client_tag %>
-  <%= vite_javascript_tag 'topicificator.jsx' %>
-
-<div id="service-reading-show-root" class="w-full self-start" data-reading="<%= json_escape({
-    id: @service_reading.id,
-    title: @service_reading.title,
-    source: @service_reading.source,
-    icon: @service_reading.icon,
-    content_html: @service_reading.body.to_s,
-    other_sources: @other_sources.map { |r| { id: r.id, source: r.source } }
-  }.to_json) %>" data-notice="<%= notice.to_s %>" data-admin="<%= current_user&.admin? ? 'true' : 'false' %>">
-</div>
+<%# service_readings#show: routes/serviceReadings.jsx draws it; its props come from the controller (@props) %>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("service_readings") do %>
+  <%= vite_javascript_tag "topicificator.jsx" %>
+  <div id="service-readings-page" class="w-full min-w-0 self-start" data-props="<%= @props.to_json %>"></div>
+<% end %>

@@ -1,15 +1,6 @@
-<script type="module">
-  import RefreshRuntime from "/vite-dev/@react-refresh";
-  RefreshRuntime.injectIntoGlobalHook(window);
-  window.$RefreshReg$ = () => { };
-  window.$RefreshSig$ = () => (type) => type;
-  window.__vite_plugin_react_preamble_installed__ = true;
-</script>
-
-
-<%= vite_client_tag %>
-<%= vite_javascript_tag 'topicificator.jsx' %>
-
-<div id="service-readings-root" class="w-full self-start"
-  data-service-readings="<%= json_escape(@service_readings.as_json(only: [:id, :title, :source, :icon]).to_json) %>"
-  data-is-admin="<%= user_signed_in? && current_user.admin? ? 'true' : 'false' %>"></div>
+<%# service_readings#index: routes/serviceReadings.jsx draws it; its props come from the controller (@props) %>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("service_readings") do %>
+  <%= vite_javascript_tag "topicificator.jsx" %>
+  <div id="service-readings-page" class="w-full min-w-0 self-start" data-props="<%= @props.to_json %>"></div>
+<% end %>

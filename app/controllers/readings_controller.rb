@@ -1,5 +1,6 @@
 class ReadingsController < ApplicationController
   include KeepsRobotsOut
+  include SpaPage
   keep_robots_out except: :show
   before_action :authenticate_user!, only: %i[ mine new create edit update destroy title_matches adoptable ]
   before_action :set_reading, only: %i[ show edit update destroy adoptable ]
@@ -48,6 +49,11 @@ class ReadingsController < ApplicationController
                     .offset((@page - 1) * READINGS_PER_PAGE).limit(READINGS_PER_PAGE).to_a
     @share_counts = ReadingShare.counts_for(page, current_user)
     @readings_json = page.map { |reading| reading_card_json(reading) }
+    @page_title = @selected_tag ? "#{@selected_tag.title} readings | RecoveryBot" : "Readings | RecoveryBot"
+    @props = {
+      readings: @readings_json, tags: @tags_json, notice: flash[:notice].presence, selectedTag: @selected_tag&.slug,
+      page: @page, pages: @pages, total: @total, query: params[:q].to_s
+    }
   end
 
   # GET /readings/mine
@@ -67,6 +73,8 @@ class ReadingsController < ApplicationController
         destroy_path: reading_path(reading)
       )
     end
+    @page_title = "My readings | RecoveryBot"
+    @props = { readings: @readings_json }
   end
 
   # GET /readings/title_matches?q=…
@@ -121,21 +129,21 @@ class ReadingsController < ApplicationController
     ahoy.track "Viewed Reading", title: @reading.title
     @source = helpers.reading_source_json(@reading, current_user)
     @share = ShareMeta.safely { ShareMeta.reading(@reading) }
+    @page_title = "#{@reading.title.presence || "Reading"} | RecoveryBot"
+    @props = { reading: reading_show_json, currentUser: current_user ? { id: current_user.id } : {} }
   end
 
   # GET /readings/new
   def new
     @reading = Reading.new
-    @polls = Poll.all.order(updated_at: :desc)
+    @page_title = "New reading | RecoveryBot"
+    @props = reading_editor_props
   end
 
   # GET /readings/1/edit
   def edit
-    hour = @reading.meetingTime&.strftime("%-l")
-    minute = @reading.meetingTime&.strftime("%M")
-    meridiem = @reading.meetingTime&.strftime("%p")
-    content = @reading.content&.body&.to_html
-    topic = @reading.topic&.body&.to_s
+    @page_title = "Edit #{@reading.title.presence || "reading"} | RecoveryBot"
+    @props = reading_editor_props
   end
 
   # POST /readings or /readings.json
@@ -177,6 +185,61 @@ end
   end
 
   private
+
+  # What the reading page draws (ReadingShow)
+  def reading_show_json
+    {
+      id: @reading.id,
+      title: @reading.title,
+      published: @reading.published?,
+      source: @reading.source,
+      **@source,
+      user_id: @reading.user_id,
+      host: @reading.host,
+      meetingName: @reading.meetingName,
+      meetingUrl: @reading.meetingUrl,
+      meetingDate: @reading.meetingDate,
+      meetingTime: @reading.meetingTime&.strftime("%H:%M:%S"),
+      content_html: (@reading.content&.body&.to_s unless @source[:text_locked]),
+      richer_content_html: (@reading.richer_content&.body&.to_s unless @source[:text_locked]),
+      topic_html: @reading.topic&.body&.to_s,
+      tags: @reading.tags.order(:title).map { |tag| { id: tag.id, title: tag.title, slug: tag.slug } },
+      group: helpers.reading_group_link(@reading, current_user),
+      host_url: helpers.reading_host_url(@reading, current_user),
+      polls: @reading.polls.map(&:token),
+      adopted_from: (from = @reading.adopted_from) && from.visible_to?(current_user) ? {
+        title: from.title, path: reading_path(from), meeting_name: from.meetingName, meeting_date: from.meetingDate&.iso8601
+      } : nil,
+      can_add_poll: Poll.attachable_to?(@reading, current_user)
+    }
+  end
+
+  # What the new and edit forms draw (ReadingEditor)
+  def reading_editor_props
+    {
+      reading: {
+        id: @reading.id,
+        title: @reading.title,
+        source: @reading.source,
+        source_url: @reading.source_url,
+        host: @reading.host,
+        meetingName: @reading.meetingName,
+        meetingUrl: @reading.meetingUrl,
+        meetingDate: @reading.meetingDate,
+        meetingTime: @reading.meetingTime&.strftime("%H:%M:%S"),
+        group_id: @reading.group_id,
+        published_at: @reading.published_at&.iso8601,
+        content: @reading.content&.body&.to_s,
+        content_html: @reading.content&.body&.to_s,
+        richer_content_html: @reading.richer_content&.body&.to_s,
+        topic_html: @reading.topic&.body&.to_s,
+        topic: @reading.topic&.body&.to_s,
+        tag_ids: @reading.tags.pluck(:id)
+      },
+      currentUser: reading_editor_user_json,
+      tags: Tag.order(:title).select(:id, :title, :slug).as_json
+    }
+  end
 
   def answer_robots
     return unless robot_request?

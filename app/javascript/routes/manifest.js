@@ -27,6 +27,17 @@ export const SECTIONS = [
     load: () => import("./site"),
     serverProps: true,
   },
+  // Stage 3: the readings, the service readings and the book reader. Each page draws from its
+  // controller. (The Topicificator, scratch paper, chapter editors and court verification stay
+  // their own pages.)
+  {
+    name: "readings",
+    match: (path) => under("/readings")(path) && !/^\/readings\/(title_matches|[^/]+\/(adoptable|shares))/.test(path),
+    load: () => import("./readings"),
+    serverProps: true,
+  },
+  { name: "service_readings", match: under("/service_readings"), load: () => import("./serviceReadings"), serverProps: true },
+  { name: "reader", match: (path) => /^\/books\/[^/]+\/chapters\/[^/]+\/?$/.test(path), load: () => import("./reader"), serverProps: true },
 ];
 
 // Addresses under a section's addresses that aren't its pages: other actions that redirect

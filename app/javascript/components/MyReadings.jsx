@@ -68,7 +68,7 @@ export default function MyReadings({ readings: initialReadings = [] }) {
     const url = new URL(window.location.href);
     if (filter === "all") url.searchParams.delete("status");
     else url.searchParams.set("status", filter);
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(window.history.state, "", url); // keeps the router's own entry data
   }, [filter]);
 
   const counts = useMemo(() => {

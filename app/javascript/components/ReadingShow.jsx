@@ -39,7 +39,7 @@ function GrapevineExcerpt({ reading, textStyle }) {
   return (
     <div>
       {reading.excerpt && (
-        <div className="reading-prose wrap-normal" style={textStyle}>
+        <div className="reading-prose reading-prose--serif wrap-normal" style={textStyle}>
           <p>{reading.excerpt}</p>
         </div>
       )}

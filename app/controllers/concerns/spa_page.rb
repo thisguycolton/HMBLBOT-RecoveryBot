@@ -19,7 +19,8 @@ module SpaPage
   NAVIGATE_HEADER = "X-HB-Navigate"
   # Sections the app can draw so far (routes/manifest.js lists the same). Any other section is
   # drawn by its own entrypoint, whatever SPA_SECTIONS says.
-  BUILT = %w[groups recovery people home profile welcome events polls schedule_polls docs library site].freeze
+  BUILT = %w[groups recovery people home profile welcome events polls schedule_polls docs library site
+                readings service_readings reader].freeze
   # A site admin's browser with this cookie set to "all" gets every built section, to try a
   # stage in production before it's turned on for everyone
   TRY_COOKIE = "hb-spa"

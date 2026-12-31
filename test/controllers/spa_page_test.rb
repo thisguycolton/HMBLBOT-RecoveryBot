@@ -74,8 +74,8 @@ class SpaPageTest < ActionDispatch::IntegrationTest
   end
 
   test "a section that isn't built isn't drawn by the app, whatever the setting says" do
-    assert_equal %w[groups recovery people home profile welcome events polls schedule_polls docs library site], SpaPage::BUILT
-    refute SpaPage.serves?("readings", setting: "all")
+    assert_equal %w[groups recovery people home profile welcome events polls schedule_polls docs library site readings service_readings reader], SpaPage::BUILT
+    refute SpaPage.serves?("topicificator", setting: "all")
   end
 
   test "the check hands over the page's props, as the page's view would" do
@@ -93,6 +93,45 @@ class SpaPageTest < ActionDispatch::IntegrationTest
     get "/docs", headers: NAV
     assert_response :success
     assert_equal({ "editor" => false }, response.parsed_body["props"])
+  end
+
+  test "the readings hand over what their pages draw" do
+    reading = Reading.create!(title: "Acceptance", user: @member, published_at: 1.day.ago)
+    get "/readings", headers: NAV
+    assert_response :success
+    assert_equal "Readings | RecoveryBot", response.parsed_body["title"]
+    assert_equal [reading.id], response.parsed_body.dig("props", "readings").map { |r| r["id"] }
+
+    get "/readings/#{reading.id}", headers: NAV
+    assert_equal "Acceptance | RecoveryBot", response.parsed_body["title"]
+    assert_equal "Acceptance", response.parsed_body.dig("props", "reading", "title")
+
+    sign_in @member
+    get "/readings/#{reading.id}/edit", headers: NAV
+    assert_equal reading.id, response.parsed_body.dig("props", "reading", "id")
+    assert_equal @member.id, response.parsed_body.dig("props", "currentUser", "id")
+
+    get "/readings/mine", headers: NAV
+    assert_equal "My readings | RecoveryBot", response.parsed_body["title"]
+  end
+
+  test "a draft someone else can't see redirects through the check" do
+    draft = Reading.create!(title: "Draft", user: @member)
+    get "/readings/#{draft.id}", headers: NAV
+    assert_equal "/readings", URI(response.parsed_body["redirect"]).path
+  end
+
+  test "the service readings and the reader hand over their props" do
+    reading = ServiceReading.create!(title: "How It Works", source: "Big Book")
+    get "/service_readings", headers: NAV
+    assert_equal "Service readings | RecoveryBot", response.parsed_body["title"]
+    assert_equal false, response.parsed_body.dig("props", "isAdmin")
+    get "/service_readings/#{reading.id}", headers: NAV
+    assert_equal "How It Works", response.parsed_body.dig("props", "reading", "title")
+
+    get "/books/big-book/chapters/one", headers: NAV
+    assert_response :success
+    assert_equal({ "bookSlug" => "big-book", "chapterSlug" => "one" }, response.parsed_body["props"])
   end
 
   test "a shared decision that isn't there is a real 404, not a title" do
