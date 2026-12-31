@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react";
 // The privacy policy (/privacy, PrivacyController). Keep it true to the code: when a feature
 // starts collecting something new, or a cookie or outside service is added, change this page
 // (and UPDATED) in the same change.
-const UPDATED = "November 22, 2026";
+const UPDATED = "December 31, 2026";
 
 const SECTIONS = [
   ["short-version", "The short version"],
@@ -28,6 +28,7 @@ const COOKIES = [
   ["group_ask, group_invite", "Remembers the group you asked to join or were invited to while you sign in or sign up. Removed once used.", "30 days"],
   ["event_rsvp_…", "Lets you change your RSVP to an event if you answered without an account.", "Until you clear it"],
   ["hb_voter", "Lets you change your answers to a poll or schedule poll if you voted without an account.", "Until you clear it"],
+  ["hb-spa", "Only for site admins who turn it on: tries a new version of the site's pages in this browser before everyone gets it.", "1 year, or until turned off"],
 ];
 
 const STORAGE = [
@@ -43,6 +44,7 @@ const STORAGE = [
   ["hb-share-identity", "Whether you last shared on a reading as \u201CA member\u201D or under your name, so the next share starts the same way"],
   ["hb-device-token", "In the iPhone and Android apps, once you turn on notifications: the address Firebase gave this install, so turning them off or logging out can tell us which phone to stop"],
   ["hb-shell, hb-launched", "In the iPhone and Android apps, only while the app is open (session storage): a copy of the menus from the last page, drawn while the next one loads, and that the loading screen has already shown"],
+  ["hb-app-reloaded", "Only while the site is open (session storage): that a page already reloaded once because part of it didn't load, so it doesn't keep trying"],
   ["hb-widget-key", "In the iPhone and Android apps: what the home-screen widgets were last given, so they're only redrawn when your sobriety date or favorite chip changes"],
 ];
 

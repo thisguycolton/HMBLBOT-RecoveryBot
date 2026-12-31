@@ -65,6 +65,8 @@ function installHidingTopBar() {
     else if (travelled < -12) show();
   }, { passive: true });
   window.addEventListener("pagehide", show);
+  // A move that isn't a page load (React Router, the one-app router) brings it back too
+  window.addEventListener("hb:locationchange", show);
 }
 
 // Keeps a copy of the shell (top bar, sidebar, bottom bar and the empty stage) as the app leaves

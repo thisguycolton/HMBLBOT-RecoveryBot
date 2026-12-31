@@ -1,0 +1,5 @@
+<%# The one-app router (entrypoints/app.jsx, SpaPage) draws this page: every section turned on
+    for this browser shares its shell, so moving between them doesn't load a new page %>
+<%= vite_javascript_tag "app.jsx" %>
+<%# w-full: the reader styles make <body> a centring flexbox %>
+<div id="app-root" class="w-full self-start" data-sections="<%= spa_sections.join(",") %>"></div>

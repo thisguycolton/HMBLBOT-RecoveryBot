@@ -4,9 +4,13 @@
     <script type="application/ld+json"><%= raw json_escape(group_search_markup(@search_group).to_json) %></script>
   <% end %>
 <% end %>
-<%= vite_javascript_tag "groups.jsx" %>
-<%# w-full: the reader styles make <body> a centring flexbox %>
-<div id="groups-root" class="w-full self-start"></div>
+<% if spa_section?("groups") %>
+  <%= render "spa/root" %>
+<% else %>
+  <%= vite_javascript_tag "groups.jsx" %>
+  <%# w-full: the reader styles make <body> a centring flexbox %>
+  <div id="groups-root" class="w-full self-start"></div>
+<% end %>
 <% if @search_group %>
   <%# What a search engine reads about a listed group (the page itself fills in from /api, which
       robots.txt keeps them out of): its name, description and meetings, never people %>

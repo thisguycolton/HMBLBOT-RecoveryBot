@@ -67,14 +67,24 @@ const PAGES = [
 ];
 
 // Moves made by tapping a link on the page (not loading the address). same: the shell must
-// be the very same element afterwards. Stage 0: only moves inside one section. The one-app
-// router (stage 1) adds moves between sections here.
+// be the very same element afterwards. app: a move between sections, which only stays in place
+// when the one-app router draws them (the server sends #app-root); skipped otherwise.
 const MOVES = [
   { who: "member", from: "/recovery", to: "/recovery/inventory", same: true },
   { who: "member", from: "/recovery/inventory", to: "/recovery/gratitude", same: true },
   { who: "admin", from: "/groups", to: `/groups/${GROUP}`, same: true },
   { who: "admin", from: `/groups/${GROUP}`, to: `/groups/${GROUP}/meetings`, same: true },
+  { who: "member", from: "/recovery", to: "/people", same: true, app: true },
+  { who: "member", from: "/people", to: "/groups/meetings", same: true, app: true },
+  { who: "admin", from: "/recovery", to: "/groups/meetings", same: true, app: true },
+  { who: "admin", from: `/groups/${GROUP}`, to: "/people", same: true, app: true },
+  { who: "member", from: "/people/me/hosting", to: "/library", same: false, app: true }, // the library isn't in the app yet: a real load
 ];
+
+// The long session: these addresses one after another by tapping links, then Back through
+// some of them. Every page must draw, the shell must never be drawn again, and the open
+// WebSockets (Action Cable) must not pile up. Only with the one-app router on.
+const TOUR = ["/recovery", "/people", "/recovery/inventory", `/groups/${GROUP}`, "/people/me/hosting", "/recovery/gratitude", "/groups", "/recovery/steps", "/people", `/groups/${GROUP}/meetings`];
 
 // Console noise that isn't a page failing. A 404 from the API is the empty smoke database
 // (no topics or readings); a 404 on a script or style is caught on its own (watch).
@@ -132,6 +142,67 @@ async function checkPage(page, { bare }) {
   return null;
 }
 
+async function tapTo(page, to) {
+  return page.evaluate((path) => {
+    const a = [...document.querySelectorAll("a[href]")].find((el) => new URL(el.href).pathname === path);
+    if (a) { a.click(); return true; }
+    // No link to it on this page: move the way the sidebar would
+    if (window.hbApp?.owns(path)) { window.hbApp.navigate(path); return true; }
+    return false;
+  }, to);
+}
+
+async function tour(context, who) {
+  const label = `${who} long session`;
+  const page = await context.newPage();
+  const errors = watch(page);
+  await page.addInitScript(() => {
+    const Real = window.WebSocket;
+    window.__smokeSockets = 0;
+    window.WebSocket = class extends Real {
+      constructor(...a) {
+        super(...a);
+        window.__smokeSockets += 1;
+        this.addEventListener("close", () => { window.__smokeSockets -= 1; });
+      }
+    };
+  });
+  try {
+    await page.goto(BASE + TOUR[0], { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+    if (!(await page.locator("#app-root").count())) { console.log("  - long session (the one-app router is off)"); return; }
+    await page.evaluate(() => { document.querySelector("[data-shell-top]").__smokeMark = true; window.__smokeNoLoad = true; });
+    const startSockets = await page.evaluate(() => window.__smokeSockets);
+    for (const to of TOUR.slice(1)) {
+      if (!(await tapTo(page, to))) return await fail(label, `no way to ${to}`, page);
+      await page.waitForURL((u) => new URL(u).pathname === to, { timeout: 10000 });
+      await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+      const problem = await checkPage(page, {});
+      if (problem) return await fail(label, `${to}: ${problem}`, page);
+    }
+    for (let i = 0; i < 4; i += 1) {
+      await page.goBack();
+      await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+      const want = TOUR[TOUR.length - 2 - i];
+      if (new URL(page.url()).pathname !== want) return await fail(label, `Back went to ${page.url()}, not ${want}`, page);
+      const problem = await checkPage(page, {});
+      if (problem) return await fail(label, `Back to ${want}: ${problem}`, page);
+    }
+    const end = await page.evaluate(() => ({
+      noLoad: window.__smokeNoLoad === true,
+      shell: document.querySelector("[data-shell-top]")?.__smokeMark === true,
+      sockets: window.__smokeSockets,
+    }));
+    if (!end.noLoad) return await fail(label, "a page reloaded along the way", page);
+    if (!end.shell) return await fail(label, "the shell was drawn again along the way", page);
+    if (end.sockets > startSockets + 1) return await fail(label, `WebSockets piled up: ${startSockets} at the start, ${end.sockets} at the end`, page);
+    if (errors.length) return await fail(label, errors.join(" | "), page);
+    passed += 1;
+    console.log(`  ✓ long session (${TOUR.length} pages, 4 Backs, ${end.sockets} WebSockets open)`);
+  } catch (e) { await fail(label, e.message.split("\n")[0], page); }
+  finally { await page.close(); }
+}
+
 async function run() {
   const browser = await chromium.launch({ headless: !args.includes("--headed") });
   const roles = ["visitor", "member", "admin"].filter((r) => !ONLY || r === ONLY);
@@ -165,6 +236,7 @@ async function run() {
         try {
           await page.goto(BASE + m.from, { waitUntil: "domcontentloaded" });
           await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+          if (m.app && !(await page.locator("#app-root").count())) { console.log(`  - move ${m.from} -> ${m.to} (the one-app router is off)`); continue; }
           await page.evaluate(() => { const top = document.querySelector("[data-shell-top]"); if (top) top.__smokeMark = true; window.__smokeNoLoad = true; });
           // Tap a link to it inside the page (any link with that address), the way a person would
           const loaded = await page.evaluate((to) => {
@@ -180,7 +252,8 @@ async function run() {
             noLoad: window.__smokeNoLoad === true,
             shell: document.querySelector("[data-shell-top]")?.__smokeMark === true,
           }));
-          if (m.same && !kept.noLoad) await fail(label, "the page reloaded instead of moving in place", page);
+          if (!m.same && kept.noLoad) await fail(label, "expected a real page load", page);
+          else if (m.same && !kept.noLoad) await fail(label, "the page reloaded instead of moving in place", page);
           else if (m.same && !kept.shell) await fail(label, "the shell was drawn again", page);
           else {
             await page.goBack();
@@ -188,13 +261,16 @@ async function run() {
             await page.goForward();
             await page.waitForURL((u) => new URL(u).pathname === m.to, { timeout: 10000 });
             const problem = await checkPage(page, {});
+            const title = await page.title();
             if (problem) await fail(label, `after Back/Forward: ${problem}`, page);
+            else if (m.same && m.app && !/RecoveryBot/.test(title)) await fail(label, `title after the move: ${title}`, page);
             else if (errors.length) await fail(label, errors.join(" | "), page);
             else { passed += 1; console.log(`  ✓ move ${m.from} -> ${m.to}`); }
           }
         } catch (e) { await fail(label, e.message.split("\n")[0], page); }
         finally { await page.close(); }
       }
+      if (who !== "visitor") await tour(context, `${who}/${width}`);
       await context.close();
     }
   }

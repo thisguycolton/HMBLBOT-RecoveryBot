@@ -21,7 +21,7 @@ class SpaPageTest < ActionDispatch::IntegrationTest
     sign_in @member
     get "/recovery/inventory", headers: NAV
     assert_response :success
-    assert_equal({ "title" => "Recovery | RecoveryBot" }, response.parsed_body)
+    assert_equal "Recovery | RecoveryBot", response.parsed_body["title"]
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_includes response.headers["Vary"], "X-HB-Navigate"
     assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
@@ -73,9 +73,61 @@ class SpaPageTest < ActionDispatch::IntegrationTest
     assert note.reload.read_at
   end
 
-  test "no section is drawn by the app until it's built, whatever the setting says" do
-    assert_empty SpaPage::BUILT
-    refute SpaPage.serves?("groups", setting: "all")
+  test "a section that isn't built isn't drawn by the app, whatever the setting says" do
+    assert_equal %w[groups recovery people], SpaPage::BUILT
+    refute SpaPage.serves?("library", setting: "all")
+  end
+
+  test "with the setting empty, every section keeps its own page" do
+    ENV.delete("SPA_SECTIONS")
+    sign_in @member
+    get "/recovery"
+    assert_select "#recovery-root"
+    assert_select "#app-root", 0
+  end
+
+  test "a turned-on section is drawn by the app, which hears which sections it has" do
+    ENV["SPA_SECTIONS"] = "recovery,people"
+    sign_in @member
+    get "/recovery"
+    assert_select "#recovery-root", 0
+    assert_select "#app-root[data-sections=?]", "recovery,people"
+    assert_select "title", text: "Recovery | RecoveryBot"
+
+    get "/groups/#{@group.slug}"
+    assert_select "#groups-root"
+  ensure
+    ENV.delete("SPA_SECTIONS")
+  end
+
+  test "the check tells the app which build the server has now" do
+    sign_in @member
+    get "/recovery", headers: NAV
+    assert_match %r{app}, response.parsed_body["build"].to_s
+  end
+
+  test "a site admin tries every built section in this browser, and turns it off again" do
+    ENV["ADMIN_EMAILS"] = "boss@example.com"
+    admin = User.create!(email: "boss@example.com", name: "Boss", password: "password123", confirmed: true, admin: true, onboarded_at: 1.month.ago)
+    sign_in admin
+    get "/spa/try"
+    assert_redirected_to "/people"
+    get "/recovery"
+    assert_select "#app-root[data-sections=?]", "groups,recovery,people"
+
+    get "/spa/try?off=1"
+    get "/recovery"
+    assert_select "#recovery-root"
+  ensure
+    ENV.delete("ADMIN_EMAILS")
+  end
+
+  test "nobody else can turn it on" do
+    sign_in @member
+    get "/spa/try"
+    assert_redirected_to "/"
+    get "/recovery"
+    assert_select "#recovery-root"
   end
 
   test "the switch: listed sections, all, and a site admin trying them" do
@@ -83,7 +135,7 @@ class SpaPageTest < ActionDispatch::IntegrationTest
       assert SpaPage.serves?("groups", setting: "groups, people")
       refute SpaPage.serves?("recovery", setting: "groups, people")
       assert SpaPage.serves?("recovery", setting: "all")
-      refute SpaPage.serves?("people", setting: "all") # not built
+      refute SpaPage.serves?("library", setting: "all") # not built
       refute SpaPage.serves?("groups", setting: "")
 
       admin = Struct.new(:suite_admin?).new(true)

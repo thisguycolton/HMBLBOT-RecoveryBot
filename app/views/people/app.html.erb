@@ -1,4 +1,8 @@
 <% content_for(:page_title) { @page_title } %>
-<%= vite_javascript_tag "people.jsx" %>
-<%# w-full: the reader styles make <body> a centring flexbox %>
-<div id="people-root" class="w-full self-start"></div>
+<% if spa_section?("people") %>
+  <%= render "spa/root" %>
+<% else %>
+  <%= vite_javascript_tag "people.jsx" %>
+  <%# w-full: the reader styles make <body> a centring flexbox %>
+  <div id="people-root" class="w-full self-start"></div>
+<% end %>

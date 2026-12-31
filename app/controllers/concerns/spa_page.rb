@@ -15,9 +15,9 @@ module SpaPage
   extend ActiveSupport::Concern
 
   NAVIGATE_HEADER = "X-HB-Navigate"
-  # Sections the app can draw so far. Stage 1 of the plan adds groups, recovery and people;
-  # until then every section is drawn by its own entrypoint, whatever SPA_SECTIONS says.
-  BUILT = [].freeze
+  # Sections the app can draw so far (routes/manifest.js lists the same). Any other section is
+  # drawn by its own entrypoint, whatever SPA_SECTIONS says.
+  BUILT = %w[groups recovery people].freeze
   # A site admin's browser with this cookie set to "all" gets every built section, to try a
   # stage in production before it's turned on for everyone
   TRY_COOKIE = "hb-spa"
@@ -35,7 +35,7 @@ module SpaPage
   end
 
   included do
-    helper_method :spa_section?, :spa_navigation?
+    helper_method :spa_section?, :spa_sections, :spa_navigation?
   end
 
   def spa_navigation?
@@ -46,6 +46,11 @@ module SpaPage
     SpaPage.serves?(section, user: current_user, cookie: cookies[TRY_COOKIE])
   end
 
+  # Every section the app draws for this request (#app-root's data-sections)
+  def spa_sections
+    BUILT.select { |section| spa_section?(section) }
+  end
+
   private
 
   # The action didn't render: the page, or for a navigation check, its title
@@ -53,7 +58,7 @@ module SpaPage
     return super unless spa_navigation?
 
     spa_navigation_headers
-    render json: { title: spa_page_title }
+    render json: { title: spa_page_title, build: spa_build }.compact
   end
 
   # A redirect during a navigation check (a before_action, or the action itself) is answered
@@ -65,6 +70,14 @@ module SpaPage
     flash.update(response_options[:flash]) if response_options[:flash]
     spa_navigation_headers
     render json: { redirect: _compute_redirect_to_location(request, options) }
+  end
+
+  # The app's script as this server would serve it now: a page still running an older one
+  # loads the next page for real, so a deploy reaches open apps
+  def spa_build
+    view_context.vite_asset_path("app.jsx")
+  rescue StandardError
+    nil
   end
 
   def spa_page_title
