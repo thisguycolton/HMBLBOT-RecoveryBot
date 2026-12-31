@@ -1,0 +1,108 @@
+require "test_helper"
+
+# The single page app's groundwork (SpaPage): the navigation check the one-app router sends
+# before it moves to a section in place, and the switch that says which sections it draws.
+class SpaPageTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  self.fixture_table_names = []
+
+  NAV = { "X-HB-Navigate" => "1", "Accept" => "application/json" }.freeze
+
+  setup do
+    Rails.application.reload_routes_unless_loaded
+    @member = User.create!(email: "member@example.com", name: "Jo K.", password: "password123", confirmed: true, onboarded_at: 1.month.ago)
+    @group = Group.create!(title: "Sunrise Serenity", time_zone: "America/Phoenix")
+  end
+
+  teardown { ENV.delete("GROUPS_FOR_EVERYONE") }
+
+  test "a navigation check answers the page's title instead of the page" do
+    sign_in @member
+    get "/recovery/inventory", headers: NAV
+    assert_response :success
+    assert_equal({ "title" => "Recovery | RecoveryBot" }, response.parsed_body)
+    assert_equal "no-store", response.headers["Cache-Control"]
+    assert_includes response.headers["Vary"], "X-HB-Navigate"
+    assert_equal "noindex, nofollow", response.headers["X-Robots-Tag"]
+  end
+
+  test "the page itself is unchanged without the header" do
+    sign_in @member
+    get "/recovery"
+    assert_response :success
+    assert_select "title", text: "Recovery | RecoveryBot"
+    assert_select "#recovery-root"
+  end
+
+  test "a group's title comes from its link preview, for the check and the page" do
+    get "/groups/#{@group.slug}", headers: NAV
+    assert_response :success
+    assert_equal "Sunrise Serenity | RecoveryBot", response.parsed_body["title"]
+
+    get "/groups/#{@group.slug}"
+    assert_select "title", text: "Sunrise Serenity | RecoveryBot"
+  end
+
+  test "a redirect is answered as JSON, and its message waits for the page it lands on" do
+    sign_in @member
+    get "/groups/new", headers: NAV # Groups isn't open to this account
+    assert_response :success
+    assert_equal({ "redirect" => "http://www.example.com/" }, response.parsed_body)
+    assert_equal "Groups isn't open yet.", flash[:alert]
+  end
+
+  test "the welcome wizard redirect works through the check too" do
+    @member.update_column(:onboarded_at, nil)
+    ENV["GROUPS_FOR_EVERYONE"] = "1"
+    sign_in @member
+    get "/people", headers: NAV
+    assert_response :success
+    assert_match %r{/welcome}, response.parsed_body["redirect"]
+  end
+
+  test "signed out, a members-only section says to load it for real" do
+    get "/recovery", headers: NAV
+    assert_response :unauthorized
+  end
+
+  test "the check marks the bell's notifications for that page read, like opening it" do
+    sign_in @member
+    note = @member.notifications.create!(kind: "test", title: "Your chips", url: "/recovery")
+    get "/recovery", headers: NAV
+    assert note.reload.read_at
+  end
+
+  test "no section is drawn by the app until it's built, whatever the setting says" do
+    assert_empty SpaPage::BUILT
+    refute SpaPage.serves?("groups", setting: "all")
+  end
+
+  test "the switch: listed sections, all, and a site admin trying them" do
+    stub_const(SpaPage, :BUILT, %w[groups recovery]) do
+      assert SpaPage.serves?("groups", setting: "groups, people")
+      refute SpaPage.serves?("recovery", setting: "groups, people")
+      assert SpaPage.serves?("recovery", setting: "all")
+      refute SpaPage.serves?("people", setting: "all") # not built
+      refute SpaPage.serves?("groups", setting: "")
+
+      admin = Struct.new(:suite_admin?).new(true)
+      member = Struct.new(:suite_admin?).new(false)
+      assert SpaPage.serves?("groups", user: admin, cookie: "all", setting: "")
+      refute SpaPage.serves?("groups", user: member, cookie: "all", setting: "")
+      refute SpaPage.serves?("groups", user: nil, cookie: "all", setting: "")
+    end
+  end
+
+  private
+
+  def stub_const(mod, name, value)
+    old = mod.const_get(name)
+    mod.send(:remove_const, name)
+    mod.const_set(name, value)
+    yield
+  ensure
+    mod.send(:remove_const, name)
+    mod.const_set(name, old)
+  end
+end

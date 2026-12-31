@@ -52,9 +52,11 @@ class ApplicationController < ActionController::Base
   end
 
   # Opening a page marks the bell's notifications that lead to it as read: the same path, with
-  # or without its ?query or #anchor (pages are full loads, so this runs before the bell asks)
+  # or without its ?query or #anchor (pages are full loads, so this runs before the bell asks).
+  # The one-app router's navigation check (SpaPage) counts as opening the page.
   def read_notifications_here
-    return unless request.get? && request.format.html? && !request.xhr? && user_signed_in?
+    navigation_check = request.headers[SpaPage::NAVIGATE_HEADER] == "1"
+    return unless request.get? && (request.format.html? || navigation_check) && !request.xhr? && user_signed_in?
 
     current_user.notifications.unread
                 .where("split_part(split_part(url, '#', 1), '?', 1) = :path", path: request.path)

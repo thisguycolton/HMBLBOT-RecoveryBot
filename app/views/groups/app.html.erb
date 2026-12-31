@@ -1,4 +1,4 @@
-<% content_for(:page_title) { @share ? "#{@share.title} | RecoveryBot" : "Groups | RecoveryBot" } %>
+<% content_for(:page_title) { @page_title } %>
 <% if @search_group %>
   <% content_for(:head) do %>
     <script type="application/ld+json"><%= raw json_escape(group_search_markup(@search_group).to_json) %></script>

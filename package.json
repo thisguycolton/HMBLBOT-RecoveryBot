@@ -92,6 +92,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "oxlint app/javascript/components app/javascript/entrypoints app/javascript/lib app/javascript/channels app/javascript/tiptap app/javascript/utils app/javascript/quest"
+    "lint": "oxlint app/javascript/components app/javascript/entrypoints app/javascript/routes app/javascript/lib app/javascript/channels app/javascript/tiptap app/javascript/utils app/javascript/quest"
   }
 }
