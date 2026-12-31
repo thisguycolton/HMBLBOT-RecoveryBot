@@ -153,6 +153,21 @@ async function checkPage(page, { bare }) {
   if (!drawn) return "nothing drew";
   const shell = await page.locator("[data-shell-top]").count();
   if (!bare && !shell) return "no shell (top bar)";
+  // Styled, not just drawn: a Tailwind utility (p-4) must beat Tailwind's base rules. When a
+  // stylesheet names a layer before Tailwind does, the order flips and every page loses its
+  // spacing (documents.css). On a wide window, the stage must also clear the sidebar.
+  const styled = await page.evaluate(() => {
+    const d = document.createElement("div");
+    d.className = "p-4";
+    document.body.appendChild(d);
+    const pad = getComputedStyle(d).paddingTop;
+    d.remove();
+    if (pad !== "16px") return `Tailwind utilities lost to its base rules (p-4 padding ${pad})`;
+    const stage = document.querySelector(".stage");
+    if (stage && window.innerWidth >= 1024 && stage.getBoundingClientRect().left < 50) return "the stage is under the sidebar";
+    return null;
+  });
+  if (styled) return styled;
   return null;
 }
 
