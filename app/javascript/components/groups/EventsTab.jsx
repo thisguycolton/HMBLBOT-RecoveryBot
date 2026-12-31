@@ -3,6 +3,7 @@ import { CalendarDays, ChevronRight, Plus, Users } from "lucide-react";
 import { inputClass } from "../ui/styles";
 import { api } from "./lib";
 import { Card, ErrorNote, Loading, Pill, Tray, primaryButton } from "./ui";
+import { openPage } from "../../lib/openPage";
 
 // A group's events. Group admins start one with a title, then build it in the HMBLBOT
 // Editor (/events/:token/edit). Events that are over move to a folded-up "Past events" archive.
@@ -22,7 +23,7 @@ export default function EventsTab({ group }) {
     setError(null);
     try {
       const event = await api(`/groups/${group.slug}/events`, { method: "POST", body: { event: { title } } });
-      window.location.href = `/events/${event.token}/edit`;
+      openPage(`/events/${event.token}/edit`);
     } catch (err) {
       setError(err.message);
       setBusy(false);

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { chapterName, hasPrintedPages, printedRange, resolvePage } from "./goToPage.js";
+import { openPage } from "../../lib/openPage";
 
 // "Go to page..." on a book's page: type a page number, see where it lands, press Go.
 export default function GoToPage({ bookSlug, chapters }) {
@@ -14,7 +15,10 @@ export default function GoToPage({ bookSlug, chapters }) {
     e.preventDefault();
     if (!target) return;
     const hash = result.mode === "printed" && result.exact ? `#page-${result.page}` : "";
-    window.location.assign(`/books/${bookSlug}/chapters/${target.slug}${hash}`);
+    const href = `/books/${bookSlug}/chapters/${target.slug}${hash}`;
+    // A printed page number scrolls to its #page- mark, which a fresh load does for sure
+    if (hash) window.location.assign(href);
+    else openPage(href);
   }
 
   let line;

@@ -90,6 +90,8 @@ const MOVES = [
   { who: "visitor", from: "/readings", to: "/library", same: true, app: true },
   { who: "member", from: "/readings/mine", to: "/readings", same: true, app: true },
   { who: "member", from: "/service_readings", to: "/readings", same: true, app: true },
+  { who: "member", from: "/groups/meetings", to: "/recovery/steps", same: true, app: true, code: true }, // a notification tap
+  { who: "visitor", from: "/", to: "/books/smoke-book/chapters/smoke-chapter", same: true, app: true, code: true }, // a link that opened the app
   { who: "member", from: "/recovery", to: "/topicificator", same: false, app: true }, // the Topicificator stays its own page: a real load
 ];
 
@@ -251,12 +253,19 @@ async function run() {
           if (m.app && !(await page.locator("#app-root").count())) { console.log(`  - move ${m.from} -> ${m.to} (the one-app router is off)`); continue; }
           await page.evaluate(() => { const top = document.querySelector("[data-shell-top]"); if (top) top.__smokeMark = true; window.__smokeNoLoad = true; });
           // Tap a link to it inside the page (any link with that address), the way a person would
-          const loaded = await page.evaluate((to) => {
+          // or, code: the way a notification tap or a link that opened the phone app goes there
+          // (lib/openPage, through window.hbApp)
+          const loaded = await page.evaluate(({ to, code }) => {
+            if (code) {
+              if (!window.hbApp?.owns(to)) return false;
+              window.hbApp.navigate(to);
+              return true;
+            }
             const a = [...document.querySelectorAll("a[href]")].find((el) => new URL(el.href).pathname === to);
             if (!a) return false;
             a.click();
             return true;
-          }, m.to);
+          }, { to: m.to, code: !!m.code });
           if (!loaded) { await fail(label, "no link to it on the page", page); continue; }
           await page.waitForURL((u) => new URL(u).pathname === m.to, { timeout: 10000 });
           await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});

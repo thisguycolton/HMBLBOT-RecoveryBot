@@ -14,6 +14,7 @@
 import { callPlugin, hasPlugin, nativePlatform, onPlugin } from "../lib/nativeApp";
 import { showToast } from "../lib/toast";
 import { syncAppLock } from "../lib/appLock";
+import { openPage } from "../lib/openPage";
 
 const platform = nativePlatform();
 
@@ -304,7 +305,7 @@ function installExternalLinks() {
     } else if (a.target === "_blank") {
       // The app has one window: our own pages opened "in a new tab" open in place
       e.preventDefault();
-      window.location.href = a.href;
+      openPage(a.href);
     }
   });
   const open = window.open;
@@ -312,7 +313,7 @@ function installExternalLinks() {
     if (href) {
       const url = external(href);
       if (url) { openInSheet(url); return null; }
-      if (typeof href === "string" && !/^(blob|data|about):/.test(href)) { window.location.href = href; return null; }
+      if (typeof href === "string" && !/^(blob|data|about):/.test(href)) { openPage(href); return null; }
     }
     return open.call(window, href, ...rest);
   };
@@ -371,7 +372,8 @@ function installPush() {
   onPlugin("FirebaseMessaging", "tokenReceived", ({ token }) => push().then((m) => m.refreshNativeToken(token)).catch(() => {}));
   onPlugin("FirebaseMessaging", "notificationActionPerformed", ({ notification }) => {
     const url = notification?.data?.url;
-    if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) window.location.href = url;
+    // In place when the one-app router draws that page, so a tap doesn't start the app over
+    if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) openPage(url);
   });
   // One that arrives while the app is open: the bell fetches it right away and toasts it. Android
   // shows no banner of its own, so a page without a bell toasts it here.
@@ -414,7 +416,7 @@ function installAppLinks() {
       if (!ours || path.startsWith("/users/auth/")) return;
       // #today (the day count widget) opens Today over whatever page is showing
       if (target.hash === "#today" && path === "/" && !target.search) { window.location.hash = "today"; return; }
-      if (path + target.search !== window.location.pathname + window.location.search) window.location.href = path + target.search + target.hash;
+      if (path + target.search !== window.location.pathname + window.location.search) openPage(path + target.search + target.hash);
     } catch { /* not a link we know */ }
   };
   onPlugin("App", "appUrlOpen", ({ url }) => go(url));

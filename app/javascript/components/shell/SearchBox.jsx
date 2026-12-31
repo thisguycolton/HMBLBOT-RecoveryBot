@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BookHeart, BookOpen, Compass, Hash, Library, LifeBuoy, Search, UserRound, Users } from "lucide-react";
 import { EXPLORE_ITEMS, EXTRA_ITEMS, YOU_ITEMS } from "./navItems";
+import { openPage } from "../../lib/openPage";
 
 const SECTIONS = {
   pages: { title: "Go to", icon: Compass, kind: "Page" },
@@ -80,7 +81,7 @@ export default function SearchBox({ autoFocus = false, onDone, className = "", c
     if (!item) return;
     setFocused(false);
     onDone?.();
-    window.location.href = item.url;
+    openPage(item.url);
   };
   const onKeyDown = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setCursor((c) => Math.min(c + 1, flat.length - 1)); }
