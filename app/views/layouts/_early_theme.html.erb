@@ -9,3 +9,9 @@
     if (localStorage.getItem("hb-nav-rail") === "1") document.documentElement.classList.add("side-rail");
   } catch (e) {}
 </script>
+<%# The shell's own background, before any stylesheet arrives: a page load paints this first
+    instead of white (a dark-mode page used to flash white between pages) %>
+<style>
+  html { background-color: #ececec; }
+  html.dark { background-color: #0a0a0a; color-scheme: dark; }
+</style>
