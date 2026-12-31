@@ -1,7 +1,5 @@
 <% content_for(:page_title) { @page_title } %>
-<% if spa_section?("recovery") %>
-  <%= render "spa/root" %>
-<% else %>
+<%= spa_root_or("recovery") do %>
   <%= vite_javascript_tag "recovery.jsx" %>
   <%# w-full: the reader styles make <body> a centring flexbox %>
   <div id="recovery-root" class="w-full self-start"></div>

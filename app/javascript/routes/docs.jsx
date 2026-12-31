@@ -2,6 +2,7 @@
 // are docs pages with an alias): components/docs/. The docs draw a frame of their own (no site
 // sidebar or bars), so every page here is BARE. No basename: /about and /history aren't under /docs.
 import React from "react";
+import "../components/docs/docs.css";
 
 import DocsApp from "../components/docs/DocsApp";
 import DocsHome from "../components/docs/DocsHome";
@@ -30,7 +31,8 @@ export function docsRoutes({ editor = false } = {}) {
 }
 
 // DocsApp moves its own links without a load and scrolls to the top itself, so no ScrollManager.
-// linkPrefix keeps what docs.jsx did before (registerRouter(router, "/docs")).
+// linkPrefix keeps what docs.jsx did before (registerRouter(router, "/docs")). A function of the
+// page's props ({ editor }): the one-app router calls it with the props the section opened with.
 export default function docsSection(props) {
   return { name: "docs", linkPrefix: "/docs", scroll: false, routes: docsRoutes(props) };
 }

@@ -15,13 +15,23 @@ import { AppShell } from "../components/Layout";
 import { createSectionRouter, isBare } from "./section";
 import { sectionFor } from "./manifest";
 import { setSectionMove } from "./sectionMove";
-
-const here = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
+import { hasPageProps, pagePropsAt, setPageProps } from "./pageProps";
 
 // The address as the section's own router sees it (its basename taken off)
-function inSection(section, url) {
-  const rest = url.pathname.slice(section.prefix.length) || "/";
+function inSection(def, url) {
+  const rest = def.basename ? url.pathname.slice(def.basename.length) || "/" : url.pathname;
   return `${rest}${url.search}${url.hash}`;
+}
+
+// A section's routes file exports its pages, or (docs) a function of the page's props
+function sectionDef(mod, url) {
+  const def = mod.default;
+  return typeof def === "function" ? def(pagePropsAt(url.pathname, url.search)) : def;
+}
+
+function openSection(section, mod, url) {
+  const def = sectionDef(mod, url);
+  return { section: { ...section, def }, router: createSectionRouter(def) };
 }
 
 // React Router keeps { usr, key, idx } in each history entry; a section's router made later
@@ -45,7 +55,7 @@ async function check(href) {
   const data = await res.json().catch(() => null);
   if (!data || typeof data.title !== "string") return data?.redirect ? { redirect: data.redirect } : null;
   if (data.build && myBuild() && data.build !== myBuild()) return null; // a deploy since: load the new code
-  return data;
+  return data; // { title, props?, build? }
 }
 
 function swap(apply) {
@@ -58,41 +68,54 @@ function swap(apply) {
 }
 
 export default function AppHost({ enabled, initial }) {
-  const [current, setCurrent] = useState(initial); // { section, router }
-  const currentRef = useRef(current);
-  currentRef.current = current;
+  const [current, setCurrent] = useState(initial); // { section, router }: what's drawn
+  // The router that's live now, which can run ahead of what's drawn while a swap waits for its
+  // fade. null between disposing one router and making the next.
+  const live = useRef(initial);
   const ticket = useRef(0);
 
   useEffect(() => {
+    // Draw a new section's router (made from the address the history now has). A newer move
+    // or Back may replace it before its fade comes round: then it's skipped.
+    function show(next, kind) {
+      live.current?.router.dispose();
+      setSectionMove(kind);
+      live.current = next;
+      swap(() => { if (live.current === next) setCurrent(next); });
+    }
+
     // Move to an address: in place when one of the turned-on sections owns it
     async function go(href, { replace = false } = {}) {
       const url = new URL(href, window.location.href);
       if (url.origin !== window.location.origin) return loadForReal(href);
       const section = sectionFor(url.pathname, enabled);
-      if (!section) return loadForReal(url.href);
-      const now = currentRef.current;
-      if (section.name === now.section.name) {
-        now.router.navigate(inSection(section, url), { replace });
+      const now = live.current;
+      if (!section || !now) return loadForReal(url.href);
+      if (section.name === now.section.name && !section.serverProps) {
+        now.router.navigate(inSection(now.section.def, url), { replace });
         return undefined;
       }
       const mine = ++ticket.current;
       document.documentElement.classList.add("hb-moving");
       try {
-        const [mod, answer] = await Promise.all([section.load(), check(url.href)]);
+        const same = section.name === now.section.name;
+        const [mod, answer] = await Promise.all([same ? null : section.load(), check(url.href)]);
         if (mine !== ticket.current) return undefined; // tapped somewhere else meanwhile
         if (!answer) return loadForReal(url.href);
         if (answer.redirect) return loadForReal(answer.redirect);
+        setPageProps(url.pathname, url.search, answer.props);
+        document.title = answer.title;
+        // A move inside a section whose pages draw from their controller: now it can move
+        if (same) {
+          if (live.current === now) now.router.navigate(inSection(now.section.def, url), { replace });
+          else loadForReal(url.href);
+          return undefined;
+        }
         const idx = (window.history.state?.idx ?? 0) + 1;
         const state = { usr: null, key: newKey(), idx };
         if (replace) window.history.replaceState(state, "", `${url.pathname}${url.search}${url.hash}`);
         else window.history.pushState(state, "", `${url.pathname}${url.search}${url.hash}`);
-        document.title = answer.title;
-        setSectionMove("push");
-        const router = createSectionRouter(mod.default);
-        swap(() => {
-          now.router.dispose();
-          setCurrent({ section: { ...section, def: mod.default }, router });
-        });
+        show(openSection(section, mod, url), "push");
       } catch {
         if (mine === ticket.current) loadForReal(url.href);
       } finally {
@@ -101,25 +124,27 @@ export default function AppHost({ enabled, initial }) {
       return undefined;
     }
 
-    // Back or Forward into another section: this listens in the capture phase, so it runs before
-    // the routers hear about it and the old router is gone before it can try to draw an address
-    // it doesn't have
+    // Back or Forward: this listens in the capture phase, so it runs before the routers hear
+    // about it. Inside the live router's section, that router handles it. Otherwise the live
+    // router goes before it can try to draw an address it doesn't have, and the section the
+    // address belongs to is drawn.
     async function onPop() {
-      const now = currentRef.current;
       const url = new URL(window.location.href);
       const section = sectionFor(url.pathname, enabled);
-      if (section?.name === now.section.name) return;
-      ticket.current += 1;
-      now.router.dispose();
-      if (!section) return loadForReal(url.href);
+      const now = live.current;
+      const mine = ++ticket.current;
+      // A page that draws from its controller, but whose props this tab never got: load it
+      const noProps = section?.serverProps && !hasPageProps(url.pathname, url.search);
+      if (now && section?.name === now.section.name && !noProps) return undefined;
+      now?.router.dispose();
+      live.current = null;
+      if (!section || noProps) return loadForReal(url.href);
       try {
         const mod = await section.load();
-        if (here() !== `${url.pathname}${url.search}${url.hash}`) return undefined;
-        setSectionMove("pop");
-        const router = createSectionRouter(mod.default);
-        swap(() => setCurrent({ section: { ...section, def: mod.default }, router }));
+        if (mine !== ticket.current) return undefined; // another Back or Forward since
+        show(openSection(section, mod, url), "pop");
       } catch {
-        loadForReal(url.href);
+        if (mine === ticket.current) loadForReal(url.href);
       }
       return undefined;
     }
@@ -161,5 +186,5 @@ export async function startingSection(enabled) {
   const section = sectionFor(window.location.pathname, enabled);
   if (!section) return null;
   const mod = await section.load();
-  return { section: { ...section, def: mod.default }, router: createSectionRouter(mod.default) };
+  return openSection(section, mod, new URL(window.location.href));
 }

@@ -61,7 +61,7 @@ export default function BookToc() {
   const [view, setView] = useState(readView);
   const lastRead = useMemo(() => lastReadFor(slug), [slug]);
   const [openSearch, setOpenSearch] = useState(false);
-  const isAdmin = document.getElementById("books-root")?.dataset.admin === "true";
+  const isAdmin = document.body.dataset.admin === "true" // the reader layout's flag (was #books-root's);
   useSearchHotkey(useCallback(() => setOpenSearch(true), []));
 
   useEffect(() => {

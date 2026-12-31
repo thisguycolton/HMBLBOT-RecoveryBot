@@ -4,6 +4,7 @@
 # then an optional short tour. Finishing or skipping it sets users.onboarded_at, so it shows
 # once. Anyone can open it again later (?tour=1 starts at the tour).
 class WelcomeController < ApplicationController
+  include SpaPage
   layout "reader"
   before_action :authenticate_user!
   after_action { response.headers["X-Robots-Tag"] = "noindex, nofollow" }
@@ -23,6 +24,7 @@ class WelcomeController < ApplicationController
   end
 
   def show
+    @page_title = "Welcome | RecoveryBot"
     flash.delete(:notice) # "Signed in successfully." would sit over the welcome itself
     memberships = current_user.group_memberships.includes(group: { logo_attachment: :blob }).order(:created_at)
     @props = {

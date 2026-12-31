@@ -6,6 +6,7 @@
 # default); link it from a site notice (Site Admin > Site notices, link /testflight). Someone
 # already in the app is sent home, and the apps don't get notices that link here.
 class TestflightRequestsController < ApplicationController
+  include SpaPage
   layout "reader"
   before_action -> { redirect_to "/" if native_app? }, only: :new # they already have the app
   rate_limit to: 5, within: 1.hour, only: :create, with: -> { show_form("You've asked a few times already. Please try again in a little while.", status: :too_many_requests) }
@@ -53,6 +54,7 @@ class TestflightRequestsController < ApplicationController
   end
 
   def show_form(*errors, status: nil)
+    @page_title = "Try the app early | RecoveryBot"
     @props = {
       action: testflight_path, authenticity_token: form_authenticity_token,
       sent: params[:sent].present?, errors: errors.uniq,

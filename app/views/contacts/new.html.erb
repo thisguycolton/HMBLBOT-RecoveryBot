@@ -1,3 +1,5 @@
-<% content_for(:page_title) { "Contact | RecoveryBot" } %>
-<div id="site-page" class="w-full" data-page="contact" data-props="<%= @props.to_json %>"></div>
-<%= vite_javascript_tag "site.jsx" %>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("site") do %>
+  <div id="site-page" class="w-full" data-page="contact" data-props="<%= @props.to_json %>"></div>
+  <%= vite_javascript_tag "site.jsx" %>
+<% end %>

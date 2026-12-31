@@ -13,6 +13,7 @@ import "../styles/writebook.css";
 import "../styles/documents.css";
 
 import AppHost, { startingSection } from "../routes/AppHost";
+import { readPagePropsFrom } from "../routes/pageProps";
 
 const mount = document.getElementById("app-root");
 const enabled = (mount?.dataset.sections || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -30,6 +31,7 @@ function reloadOnce() {
 
 if (mount && !mount.dataset.mounted) {
   mount.dataset.mounted = "true";
+  readPagePropsFrom(mount); // the controller's @props for the page this load opened
   startingSection(enabled)
     .then((initial) => {
       if (!initial) return; // the server drew this page for a section that isn't turned on: nothing to do

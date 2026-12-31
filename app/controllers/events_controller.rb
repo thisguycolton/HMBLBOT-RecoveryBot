@@ -1,12 +1,14 @@
 # The page that holds the events React app (app/javascript/entrypoints/events.jsx): an
 # event's public page, and the HMBLBOT Editor at /events/:token/edit.
 class EventsController < ApplicationController
+  include SpaPage
   layout "reader"
   after_action { response.headers["X-Robots-Tag"] = "noindex, nofollow" }
 
   def app
     @event = Event.find_by(token: params[:token])
     @share = @event && ShareMeta.safely { ShareMeta.event(@event) }
+    @page_title = @event&.published? ? "#{@event.title} | RecoveryBot" : "Events | RecoveryBot"
     authenticate_user! if params[:path] == "edit"
   end
 

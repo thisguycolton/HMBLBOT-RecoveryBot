@@ -1,4 +1,5 @@
 class PagesController < ApplicationController
+  include SpaPage
   include KeepsRobotsOut
   keep_robots_out(only: :library)
   # The reader is for people too, but a highlight's share link (?hl=) shows link-preview
@@ -26,9 +27,11 @@ class PagesController < ApplicationController
     @members_only = MembersOnly.json(book, current_user)
     render :reader, status: :forbidden
   end
-  def library; end
+  def library; end # title: the layout's own "RecoveryBot"
 
-    def home; end
+    def home
+      @page_title = "RecoveryBot | Meetings, readings and tools for recovery groups"
+    end
 
   def index
     @pages = Page.all

@@ -20,8 +20,8 @@ export default function BooksIndex({ isAdmin: isAdminProp }) {
   }
 
   useEffect(() => {
-    const el = document.getElementById("books-root");
-    if (el?.dataset?.admin) setIsAdmin(el.dataset.admin === "true");
+    // the reader layout's flag (was #books-root's)
+    setIsAdmin(document.body.dataset.admin === "true");
 
     const refresh = () => loadBooks();
     window.addEventListener("books:refresh", refresh);

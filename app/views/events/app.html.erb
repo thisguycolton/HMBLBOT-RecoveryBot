@@ -1,4 +1,6 @@
-<% content_for(:page_title) { @event&.published? ? "#{@event.title} | RecoveryBot" : "Events | RecoveryBot" } %>
-<%= vite_javascript_tag "events.jsx" %>
-<%# w-full: the reader styles make <body> a centring flexbox %>
-<div id="events-root" class="w-full self-start"></div>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("events") do %>
+  <%= vite_javascript_tag "events.jsx" %>
+  <%# w-full: the reader styles make <body> a centring flexbox %>
+  <div id="events-root" class="w-full self-start"></div>
+<% end %>

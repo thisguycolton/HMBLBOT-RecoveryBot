@@ -6,18 +6,20 @@
 # A controller that includes this:
 # - answers a navigation check: the app asks for the same address with the X-HB-Navigate: 1
 #   header before it moves there in place. The controller runs all its checks as usual and
-#   answers JSON instead of the page: { title } when the page can open, { redirect: "/path" }
+#   answers JSON instead of the page: { title, props } when the page can open (props: the
+#   controller's @props, which the page's view hands it on a first load), { redirect: "/path" }
 #   when it would have redirected (flash messages are kept for the page the redirect lands on).
 #   Anything else (a 401 from Devise, an error) tells the app to load the address for real.
 # - sets the page's title in @page_title, which the view puts in <title> and the check returns.
-# - says whether the app or the old entrypoint draws a section (spa_section?), see SpaPage.serves?
+# - says whether the app or the old entrypoint draws a section: views call
+#   spa_root_or("section") { old markup } (SpaHelper), see SpaPage.serves?
 module SpaPage
   extend ActiveSupport::Concern
 
   NAVIGATE_HEADER = "X-HB-Navigate"
   # Sections the app can draw so far (routes/manifest.js lists the same). Any other section is
   # drawn by its own entrypoint, whatever SPA_SECTIONS says.
-  BUILT = %w[groups recovery people].freeze
+  BUILT = %w[groups recovery people home profile welcome events polls schedule_polls docs library site].freeze
   # A site admin's browser with this cookie set to "all" gets every built section, to try a
   # stage in production before it's turned on for everyone
   TRY_COOKIE = "hb-spa"
@@ -53,12 +55,25 @@ module SpaPage
 
   private
 
-  # The action didn't render: the page, or for a navigation check, its title
+  # Rendering the page (the action's own template, or the one it names, like the contact form's
+  # :new): for a navigation check, its title and props instead. A render of anything else (JSON,
+  # plain text, an error status) goes out as it is, and the app loads that address for real.
+  # The action didn't render: Rails would look for a JSON template (there are none) and answer
+  # 406, so render the page, which the navigation check turns into its title and props below
   def default_render(*)
     return super unless spa_navigation?
 
+    render
+  end
+
+  def render(*args, &block)
+    options = args.last.is_a?(Hash) ? args.last : {}
+    page = (options.keys & %i[json plain body html js xml inline file]).empty? &&
+           [nil, :ok, 200].include?(options[:status])
+    return super unless spa_navigation? && page
+
     spa_navigation_headers
-    render json: { title: spa_page_title, build: spa_build }.compact
+    super(json: { title: spa_page_title, props: @props, build: spa_build }.compact)
   end
 
   # A redirect during a navigation check (a before_action, or the action itself) is answered

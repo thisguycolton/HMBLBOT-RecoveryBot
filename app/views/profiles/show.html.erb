@@ -1,3 +1,5 @@
-<% content_for(:page_title) { "Your profile | RecoveryBot" } %>
-<%= vite_javascript_tag "profile.jsx" %>
-<div id="profile-root" class="w-full self-start"></div>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("profile") do %>
+  <%= vite_javascript_tag "profile.jsx" %>
+  <div id="profile-root" class="w-full self-start"></div>
+<% end %>

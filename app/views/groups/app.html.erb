@@ -4,9 +4,7 @@
     <script type="application/ld+json"><%= raw json_escape(group_search_markup(@search_group).to_json) %></script>
   <% end %>
 <% end %>
-<% if spa_section?("groups") %>
-  <%= render "spa/root" %>
-<% else %>
+<%= spa_root_or("groups") do %>
   <%= vite_javascript_tag "groups.jsx" %>
   <%# w-full: the reader styles make <body> a centring flexbox %>
   <div id="groups-root" class="w-full self-start"></div>

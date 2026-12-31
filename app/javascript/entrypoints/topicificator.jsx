@@ -17,7 +17,8 @@ import ReadingArchive from "../components/ReadingArchive";
 import ReadingEditor from "../components/ReadingEditor";
 import ReadingShow from "../components/ReadingShow";
 import MyReadings from "../components/MyReadings";
-import HomePage from "../components/HomePage";
+import home from "../routes/home";
+import { mountSection } from "../routes/section";
 import CourtVerificationForm from "../components/CourtVerificationForm";
 import ScratchPaper from "../components/ScratchPaper";
 import ServiceReadingsIndex from "../components/ServiceReadingsIndex";
@@ -256,8 +257,5 @@ mountReact("service-reading-editor-root", (el) => {
 });
 
 // ---------------- Home Page (Landing) ----------------
-mountReact("home-root", () => (
-  <Layout isAuthenticated={isAuthenticated}>
-    <HomePage />
-  </Layout>
-));
+// routes/home.jsx, shared with the one-app router
+mountSection("home-root", home);

@@ -74,8 +74,44 @@ class SpaPageTest < ActionDispatch::IntegrationTest
   end
 
   test "a section that isn't built isn't drawn by the app, whatever the setting says" do
-    assert_equal %w[groups recovery people], SpaPage::BUILT
-    refute SpaPage.serves?("library", setting: "all")
+    assert_equal %w[groups recovery people home profile welcome events polls schedule_polls docs library site], SpaPage::BUILT
+    refute SpaPage.serves?("readings", setting: "all")
+  end
+
+  test "the check hands over the page's props, as the page's view would" do
+    get "/privacy", headers: NAV
+    assert_response :success
+    assert_equal "Privacy | RecoveryBot", response.parsed_body["title"]
+    assert response.parsed_body["props"].key?("google")
+
+    get "/contact?topic=app", headers: NAV
+    assert_equal "Contact | RecoveryBot", response.parsed_body["title"]
+    assert_equal "app", response.parsed_body.dig("props", "values", "topic")
+  end
+
+  test "the docs hand over whether this person edits them" do
+    get "/docs", headers: NAV
+    assert_response :success
+    assert_equal({ "editor" => false }, response.parsed_body["props"])
+  end
+
+  test "a shared decision that isn't there is a real 404, not a title" do
+    get "/d/nope", headers: NAV
+    assert_response :not_found
+  end
+
+  test "home, with the app on: the page keeps its search markup and its props reach the app" do
+    ENV["SPA_SECTIONS"] = "all"
+    get "/"
+    assert_select "#app-root"
+    assert_select "script[type='application/ld+json']"
+    assert_select "title", text: "RecoveryBot | Meetings, readings and tools for recovery groups"
+
+    get "/privacy"
+    props = JSON.parse(css_select("#app-root").first["data-props"])
+    assert props.key?("google")
+  ensure
+    ENV.delete("SPA_SECTIONS")
   end
 
   test "with the setting empty, every section keeps its own page" do
@@ -113,7 +149,7 @@ class SpaPageTest < ActionDispatch::IntegrationTest
     get "/spa/try"
     assert_redirected_to "/people"
     get "/recovery"
-    assert_select "#app-root[data-sections=?]", "groups,recovery,people"
+    assert_select "#app-root[data-sections=?]", SpaPage::BUILT.join(",")
 
     get "/spa/try?off=1"
     get "/recovery"
@@ -135,7 +171,7 @@ class SpaPageTest < ActionDispatch::IntegrationTest
       assert SpaPage.serves?("groups", setting: "groups, people")
       refute SpaPage.serves?("recovery", setting: "groups, people")
       assert SpaPage.serves?("recovery", setting: "all")
-      refute SpaPage.serves?("library", setting: "all") # not built
+      refute SpaPage.serves?("people", setting: "all") # not built here
       refute SpaPage.serves?("groups", setting: "")
 
       admin = Struct.new(:suite_admin?).new(true)

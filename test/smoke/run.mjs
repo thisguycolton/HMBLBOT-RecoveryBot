@@ -78,13 +78,18 @@ const MOVES = [
   { who: "member", from: "/people", to: "/groups/meetings", same: true, app: true },
   { who: "admin", from: "/recovery", to: "/groups/meetings", same: true, app: true },
   { who: "admin", from: `/groups/${GROUP}`, to: "/people", same: true, app: true },
-  { who: "member", from: "/people/me/hosting", to: "/library", same: false, app: true }, // the library isn't in the app yet: a real load
+  { who: "member", from: "/people/me/hosting", to: "/library", same: true, app: true },
+  { who: "member", from: "/library", to: "/privacy", same: true, app: true },
+  { who: "visitor", from: "/privacy", to: "/terms", same: true, app: true }, // pages with props from Rails, in one section
+  { who: "visitor", from: "/terms", to: "/contact", same: true, app: true },
+  { who: "visitor", from: "/", to: "/groups/meetings", same: true, app: true },
+  { who: "member", from: "/recovery", to: "/readings", same: false, app: true }, // readings aren't in the app yet: a real load
 ];
 
 // The long session: these addresses one after another by tapping links, then Back through
 // some of them. Every page must draw, the shell must never be drawn again, and the open
 // WebSockets (Action Cable) must not pile up. Only with the one-app router on.
-const TOUR = ["/recovery", "/people", "/recovery/inventory", `/groups/${GROUP}`, "/people/me/hosting", "/recovery/gratitude", "/groups", "/recovery/steps", "/people", `/groups/${GROUP}/meetings`];
+const TOUR = ["/recovery", "/people", "/recovery/inventory", `/groups/${GROUP}`, "/library", "/people/me/hosting", "/privacy", "/recovery/gratitude", "/users/edit", "/groups", "/terms", "/recovery/steps", "/", "/people", `/groups/${GROUP}/meetings`];
 
 // Console noise that isn't a page failing. A 404 from the API is the empty smoke database
 // (no topics or readings); a 404 on a script or style is caught on its own (watch).
