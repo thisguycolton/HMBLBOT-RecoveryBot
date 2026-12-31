@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-ruby "3.2.3"
+ruby "3.3.14"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.0.0"
@@ -117,5 +117,5 @@ gem 'psych', '~> 5.2'
 
 # Web Push notifications (WebPushSender)
 gem "web-push", "~> 3.0"
-# web-push needs openssl 3+; keep the one Ruby 3.2 ships with rather than 4.0, which changes APIs other gems use
+# web-push needs openssl 3+; stay on the 3.x line rather than 4.0, which changes APIs other gems use
 gem "openssl", "~> 3.1.0"

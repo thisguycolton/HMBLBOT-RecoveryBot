@@ -69,7 +69,7 @@ The screenshots show the app running locally with made-up demo data.
 
 ## Tech stack
 
-- **Backend:** Ruby 3.2.3, Ruby on Rails 8, PostgreSQL, Devise (with Google sign-in through OmniAuth), Action Cable, Active Storage, Active Record encryption, Ahoy for analytics, Sentry for error reporting
+- **Backend:** Ruby 3.3.14, Ruby on Rails 8, PostgreSQL, Devise (with Google sign-in through OmniAuth), Action Cable, Active Storage, Active Record encryption, Ahoy for analytics, Sentry for error reporting
 - **Frontend:** React 19 with Stimulus and Turbo, bundled by Vite (`vite_rails`), styled with Tailwind CSS 4, with loading skeletons drawn by Skullet
 - **Editors:** Tiptap (with Yjs for live co-editing) and Lexical
 - **Media:** ImageMagick for share cards, maps and quote pictures; ffmpeg for videos; gifenc and mp4-muxer for GIFs and videos drawn in the browser; three.js for the 3D chips
@@ -81,7 +81,7 @@ The screenshots show the app running locally with made-up demo data.
 
 You need:
 
-- Ruby 3.2.3
+- Ruby 3.3.14
 - Node.js 20 (the version the Dockerfile uses) and npm
 - PostgreSQL (with `libpq-dev` on Linux)
 - ImageMagick and ffmpeg, for share pictures, maps and videos
