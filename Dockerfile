@@ -1,4 +1,4 @@
-FROM ruby:3.2.3
+FROM ruby:3.3.14-bookworm
 
 # Install system dependencies
 RUN apt-get update -qq && apt-get install -y \
