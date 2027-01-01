@@ -144,6 +144,15 @@ export function registerRouter(router, basename) {
 
 export function followLink(e) {
   const a = e.target.closest?.("a[href]");
+  // The one-app router (routes/AppHost.jsx) moves to any address a turned-on section owns
+  if (window.hbApp) {
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target) return false;
+    const url = new URL(a.href, window.location.href);
+    if (url.origin !== window.location.origin || !window.hbApp.owns(url.pathname)) return false;
+    e.preventDefault();
+    window.hbApp.navigate(url.href);
+    return true;
+  }
   const hb = window.hbRouter;
   if (!a || !hb || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target) return false;
   const href = a.getAttribute("href");

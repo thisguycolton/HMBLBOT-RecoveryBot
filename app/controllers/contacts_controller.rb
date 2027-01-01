@@ -2,6 +2,7 @@
 # requests) and emails it to ContactMailer::RECIPIENT, with HumanCheck and a rate limit in
 # front of it.
 class ContactsController < ApplicationController
+  include SpaPage
   layout "reader"
   allow_search_engines only: :new
   rate_limit to: 5, within: 1.hour, only: :create, with: -> { show_form("You've sent a few messages already. Please try again in a little while.", status: :too_many_requests) }
@@ -43,6 +44,7 @@ class ContactsController < ApplicationController
   end
 
   def show_form(*errors, status: nil)
+    @page_title = "Contact | RecoveryBot"
     @props = {
       action: contact_path, authenticity_token: form_authenticity_token,
       sent: params[:sent].present?, errors: errors.uniq,

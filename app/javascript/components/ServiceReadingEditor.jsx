@@ -7,6 +7,7 @@ import LucideIcon from "./ui/LucideIcon";
 import { Shell, ShellBand, ShellPanel } from "./ui/Shell";
 import { inputClass, labelClass, iconInputClass } from "./ui/styles";
 import { readingIconName } from "../lib/readingIcons";
+import { openPage } from "../lib/openPage";
 
 // ActionText wraps the body in <div class="trix-content">; the editor wants what's inside
 function unwrapTrix(html) {
@@ -95,7 +96,7 @@ export default function ServiceReadingEditor({ reading = {} }) {
         headers: { "X-CSRF-Token": csrf, Accept: "application/json", "Content-Type": "application/json" },
         withCredentials: true,
       });
-      window.location.href = response?.data?.redirect_url || backUrl;
+      openPage(response?.data?.redirect_url || backUrl);
     } catch (error) {
       const list = error?.response?.data?.errors || ["Something went wrong while saving. Try again."];
       setServerErrors(Array.isArray(list) ? list : [list]);

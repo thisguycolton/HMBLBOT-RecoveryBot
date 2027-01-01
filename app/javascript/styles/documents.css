@@ -1,6 +1,12 @@
 /* Group documents: a word processor's page (components/groups/conscience/DocumentPage.jsx).
    The page stays white in dark mode, like paper, and prints as it looks. */
 
+/* Tailwind's layer order, said before this file's own `@layer utilities` blocks. The first
+   stylesheet to name a layer fixes the order of all of them, and this one can load before
+   Tailwind's own (group pages, the one-app router): without this line, utilities would come
+   first, the lowest, and Tailwind's base rules (no padding, no margin) would beat them. */
+@layer properties, theme, base, components, utilities;
+
 .doc-desk { background: rgb(229 231 235); }
 .dark .doc-desk { background: rgb(23 23 23); }
 .doc-desk-title { font-size: 1.6rem; font-weight: 700; color: rgb(15 23 42); }

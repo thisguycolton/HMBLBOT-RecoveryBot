@@ -1,4 +1,6 @@
-<% content_for(:page_title) { "Recovery | RecoveryBot" } %>
-<%= vite_javascript_tag "recovery.jsx" %>
-<%# w-full: the reader styles make <body> a centring flexbox %>
-<div id="recovery-root" class="w-full self-start"></div>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("recovery") do %>
+  <%= vite_javascript_tag "recovery.jsx" %>
+  <%# w-full: the reader styles make <body> a centring flexbox %>
+  <div id="recovery-root" class="w-full self-start"></div>
+<% end %>

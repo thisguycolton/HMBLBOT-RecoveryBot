@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { Outlet, useHref, useLocation, useNavigationType } from "react-router-dom";
+import { takeSectionMove } from "../../routes/sectionMove";
 
 // The window scrolls every page, and a React Router link swaps the page without a real page
 // load, so on its own the new page opens wherever the last one was scrolled to. This puts
@@ -68,6 +69,15 @@ export function ScrollManager() {
     const before = last.current;
     last.current = location;
     if (!before) {
+      // The one-app router just swapped in this section (routes/AppHost.jsx): no page load, so
+      // a link opens at the top and Back or Forward puts the page back where it was
+      const move = takeSectionMove();
+      if (move) {
+        const y = positions[keyOf(location)];
+        if (move === "pop" && typeof y === "number") cancel.current = restore(y);
+        else if (!location.hash) window.scrollTo(0, 0);
+        return;
+      }
       // A reload or a Back into this page from another site: the browser tries to put the scroll
       // back right away, before the page has fetched its content, so it lands short. Finish it.
       const kind = performance.getEntriesByType?.("navigation")?.[0]?.type;

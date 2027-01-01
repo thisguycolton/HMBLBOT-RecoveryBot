@@ -129,6 +129,11 @@ h1{
   font-family: "Gentium Book Plus", serif !important;
   font-optical-sizing: auto;
 }
+/* A reading's own words (ReadingShow) */
+.reading-prose--serif p {
+  font-family: "Gentium Book Plus", serif !important;
+  font-optical-sizing: auto;
+}
 
 /* Sticky header wrapper */
 .hb-sticky {

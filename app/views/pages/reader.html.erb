@@ -1,4 +1,6 @@
-<%= vite_javascript_tag "topicificator.jsx" %>
-
-  <div id="chapter-viewer" data-book-slug="<%= params[:book_slug] || params[:slug] %>"
-    data-chapter-slug="<%= params[:chapter_slug] || params[:id] %>"<% if @members_only %> data-members-only="<%= @members_only.to_json %>"<% end %>></div>
+<%# The book reader: routes/reader.jsx draws it; its props come from the controller (@props) %>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("reader") do %>
+  <%= vite_javascript_tag "topicificator.jsx" %>
+  <div id="reader-page" class="w-full min-w-0 self-start" data-props="<%= @props.to_json %>"></div>
+<% end %>

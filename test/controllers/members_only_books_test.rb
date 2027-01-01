@@ -92,12 +92,12 @@ class MembersOnlyBooksTest < ActionDispatch::IntegrationTest
   test "the reader shows the members-only page, ?screen=1 too" do
     get "/books/living-sober/chapters/first-drink?screen=1"
     assert_response :forbidden
-    assert_match "data-members-only", response.body
+    assert_match "membersOnly", response.body
 
     sign_in @reader
     get "/books/living-sober/chapters/first-drink?screen=1"
     assert_response :success
-    assert_no_match "data-members-only", response.body
+    assert_no_match "membersOnly", response.body
   end
 
   test "highlights: no quotes, link previews or pictures for others" do

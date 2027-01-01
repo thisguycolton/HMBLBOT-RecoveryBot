@@ -1,31 +1,6 @@
-<%# app/views/readings/index.html.erb %>
-
-  <% if Rails.env.development? %>
-    <script type="module">
-      import RefreshRuntime from "/vite-dev/@react-refresh";
-      RefreshRuntime.injectIntoGlobalHook(window);
-      window.$RefreshReg$ = () => { };
-      window.$RefreshSig$ = () => (type) => type;
-      window.__vite_plugin_react_preamble_installed__ = true;
-    </script>
-    <% end %>
-
-      <%= vite_client_tag %>
-        <%= vite_javascript_tag "topicificator.jsx" %>
-
-          <style>
-            .container footer {
-              display: none !important;
-              width: 0 !important;
-            }
-            footer {
-              min-height: auto!important;
-            }
-          </style>
-
-<div id="reading-archive-root" class="w-full self-start" data-turbo="false"
-    data-selected-tag="<%= @selected_tag&.slug %>"
-    data-page="<%= @page %>" data-pages="<%= @pages %>" data-total="<%= @total %>" data-query="<%= params[:q] %>"
-    data-readings="<%= json_escape(@readings_json.to_json) %>" 
-    data-tags="<%= json_escape(@tags_json.to_json) %>" 
-    data-notice="<%= notice.to_s %>"></div>
+<%# readings#index: routes/readings.jsx draws it; its props come from the controller (@props) %>
+<% content_for(:page_title) { @page_title } %>
+<%= spa_root_or("readings") do %>
+  <%= vite_javascript_tag "topicificator.jsx" %>
+  <div id="readings-page" class="w-full min-w-0 self-start" data-props="<%= @props.to_json %>"></div>
+<% end %>

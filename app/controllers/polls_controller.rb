@@ -2,6 +2,7 @@
 # page (/p/:token or /polls/:token) is public so anyone with the link can open it; the list,
 # new and edit pages need an account.
 class PollsController < ApplicationController
+  include SpaPage
   layout "reader"
 
   def app
@@ -9,6 +10,7 @@ class PollsController < ApplicationController
     authenticate_user! unless public_poll
 
     @poll = Poll.find_by(token: params[:token]) if public_poll
+    @page_title = "#{@poll ? @poll.question.truncate(60) : "Polls"} | RecoveryBot"
     if @poll
       # Signing in from the poll comes back to it
       store_location_for(:user, request.fullpath) unless user_signed_in?

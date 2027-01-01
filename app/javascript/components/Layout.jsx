@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import Footer from "./Footer";
 import { ShellLogo } from "./brand/Logo";
@@ -18,9 +18,35 @@ import { edgeSwipe, swipeToDismiss } from "../lib/swipe";
 // rounded panel the page itself sits in. A page can hand the shell a side panel (PageAside):
 // the column beside the stage on wide screens, a sheet from the bottom bar on phones.
 // `fill`: the page takes the stage as it is, with no footer or padding under it (the chat).
+//
+// Under the one-app router (routes/AppHost.jsx) the shell is drawn once, by AppShell, and stays
+// while pages and sections change. A page's own <Layout> then draws nothing of its own: it
+// hands its options (fill, showFooter, bottomBar) to that shell and renders its children.
+const HostShell = createContext(null);
+
 export default function Layout(props) {
+  const host = useContext(HostShell);
   const [share] = useState(isShareView);
+  if (host) return <NestedLayout host={host} {...props} />;
   return share ? <ShareLayout>{props.children}</ShareLayout> : <Shell {...props} />;
+}
+
+function NestedLayout({ host, children, showFooter = true, fill = false, bottomBar = true }) {
+  useLayoutEffect(() => {
+    host.set({ showFooter, fill, bottomBar });
+    return () => host.set(null);
+  }, [host, showFooter, fill, bottomBar]);
+  return children;
+}
+
+// The shell for the one-app router: drawn once, with the options of the page inside it
+export function AppShell({ children }) {
+  const [share] = useState(isShareView);
+  const [options, setOptions] = useState(null);
+  const host = useMemo(() => ({ set: setOptions }), []);
+  const page = <HostShell.Provider value={host}>{children}</HostShell.Provider>;
+  if (share) return <ShareLayout>{page}</ShareLayout>;
+  return <Shell isAuthenticated={document.body.dataset.currentUser === "true"} {...(options || {})}>{page}</Shell>;
 }
 
 function Shell({ children, isAuthenticated, showFooter: footer = true, fill = false, bottomBar = true }) {

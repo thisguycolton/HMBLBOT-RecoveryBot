@@ -2,6 +2,7 @@
 # invite links. Groups is admin-only for now (see Group.feature_open_to?), except Find a
 # meeting and the group pages it opens, which need no account (PUBLIC_PATHS).
 class GroupsController < ApplicationController
+  include SpaPage
   layout "reader"
   # /groups/meetings, /groups/find/<listing>, /groups/<slug> and its public tabs, and the
   # group's documents and decisions (the API only gives a visitor the Public ones), and the chat
@@ -17,6 +18,7 @@ class GroupsController < ApplicationController
 
   def app
     @share = ShareMeta.safely { share_for(params[:path].to_s) }
+    @page_title = @share ? "#{@share.title} | RecoveryBot" : "Groups | RecoveryBot"
     find_search_listing(params[:path].to_s)
     return if user_signed_in? && (Group.feature_open_to?(current_user) || current_user.group_memberships.exists?)
     return if PUBLIC_PATHS.match?(params[:path].to_s)

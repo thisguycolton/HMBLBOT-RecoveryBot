@@ -4,6 +4,7 @@
 # never was, is a plain "not found". Search engines and crawlers are kept out; the apps that
 # draw link previews get the title and outcome.
 class DecisionSharesController < ApplicationController
+  include SpaPage
   include KeepsRobotsOut
 
   layout "reader"
@@ -18,6 +19,7 @@ class DecisionSharesController < ApplicationController
 
       return turn_robots_away
     end
+    @page_title = "#{@motion.title.truncate(60)} | RecoveryBot"
     @props = { decision: @motion.public_json }
   end
 

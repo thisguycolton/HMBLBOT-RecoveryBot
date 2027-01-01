@@ -24,6 +24,7 @@ import {
   ChevronDown,
   X
 } from "lucide-react";
+import { openPage } from "../lib/openPage";
 
 
 const EMPTY_OBJECT = {};
@@ -715,7 +716,7 @@ async function handleSubmit(e) {
     }
 
     if (destination) {
-      window.location.href = destination;
+      openPage(destination);
     } else {
       window.location.reload();
     }

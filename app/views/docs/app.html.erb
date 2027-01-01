@@ -1,3 +1,5 @@
 <% content_for(:page_title) { @page_title } %>
-<div id="docs-app" class="w-full" data-props="<%= { editor: DocPage.editor?(current_user) }.to_json %>"></div>
-<%= vite_javascript_tag "docs.jsx" %>
+<%= spa_root_or("docs") do %>
+  <div id="docs-app" class="w-full" data-props="<%= @props.to_json %>"></div>
+  <%= vite_javascript_tag "docs.jsx" %>
+<% end %>

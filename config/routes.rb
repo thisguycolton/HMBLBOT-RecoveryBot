@@ -540,6 +540,8 @@ end
   get "/people/*path", to: "people#app", format: false
   # A member's own chips, 10th step and gratitude lists: a React app (entrypoints/recovery.jsx)
   get "/recovery", to: "recovery#app", as: :recovery
+  # Site admins try the one-app router before it's on for everyone (SpaPage)
+  get "/spa/try", to: "spa_tries#show", as: :spa_try
   get "/chips/claim/:token", to: "chips#claim", as: :claim_chip
   # The link on a shared gratitude list or 10th step: your own, or sign up to start one
   get "/start/:tool", to: "start_tools#show", as: :start_tool, constraints: { tool: /gratitude|10th-step/ }

@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { ArrowLeft, ArrowRight, Clapperboard, Eye, ListOrdered, Pencil, RotateCcw, X } from "lucide-react";
 import { SearchButton } from "./BookSearch.jsx";
 import "../../styles/writebook.css";
+import { openPage } from "../../lib/openPage";
 
 export function chapterHref(bookSlug, chapter, { editing = false } = {}) {
   return `/books/${bookSlug}/chapters/${chapter.slug}${editing ? "/edit" : ""}`;
@@ -47,8 +48,8 @@ export function useChapterHotkeys(prevHref, nextHref) {
       const tag = (el?.tagName || "").toUpperCase();
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) return;
       if (window.getSelection?.()?.toString()) return;
-      if (e.key === "ArrowLeft" && prevHref) window.location.href = prevHref;
-      if (e.key === "ArrowRight" && nextHref) window.location.href = nextHref;
+      if (e.key === "ArrowLeft" && prevHref) openPage(prevHref);
+      if (e.key === "ArrowRight" && nextHref) openPage(nextHref);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

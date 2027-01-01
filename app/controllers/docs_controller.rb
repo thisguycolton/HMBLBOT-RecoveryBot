@@ -2,6 +2,7 @@
 # pages (/about, /history): one React app (entrypoints/docs.jsx) that routes on the client and
 # reads /api/docs. Public; a page's audience decides who can read it (DocPage.readable_by).
 class DocsController < ApplicationController
+  include SpaPage
   layout "reader"
 
   def app
@@ -10,6 +11,7 @@ class DocsController < ApplicationController
     list_in_search_engines if (params[:path].blank? && params[:alias].blank?) || (page&.audience == "everyone" && page.published?)
     @page_title = page ? "#{page.title} | RecoveryBot Docs" : "Docs | RecoveryBot"
     @page_title = "#{page.title} | RecoveryBot" if page&.path_alias
+    @props = { editor: DocPage.editor?(current_user) }
     @share = ShareMeta.safely do
       if page&.audience == "everyone" && page.published?
         ShareMeta.site(title: page.title, description: page.summary.presence || page.plain_text, path: page.path)
