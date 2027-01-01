@@ -27,6 +27,7 @@ export const OUTFITS = [
   ["#854c30", "#5c3421"], ["#d271a0", "#93506f"], ["#30346d", "#21244b"], ["#757161", "#514e43"], ["#346524", "#244619"],
 ];
 // saved looks keep the index: add new ones at the end
+export const OUTFIT_NAMES = ["Red", "Blue", "Purple", "Orange", "Teal", "Brown", "Pink", "Navy", "Gray", "Green"];
 export const ACCESSORIES = ["None", "Round glasses", "Shades", "Headset", "Cap", "Beanie", "Flower", "Square glasses", "Cat-eye glasses", "Browline glasses", "Monocle", "Heart glasses"];
 // iris colors (the first is the sprite's own dark eyes)
 export const EYES = [

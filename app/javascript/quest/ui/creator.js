@@ -2,7 +2,7 @@ import { h } from "./topic_flow";
 import { loop, painter, sheets, TILE } from "./tile_scenes";
 import { F } from "../world/tiles";
 import {
-  SKINS, HAIR_COLORS, HAIR_STYLES, OUTFITS, ACCESSORIES, EYES, PRESET_LOOKS, WALK_FRAMES,
+  SKINS, HAIR_COLORS, HAIR_STYLES, OUTFIT_NAMES, ACCESSORIES, EYES, PRESET_LOOKS, WALK_FRAMES,
   buildSheet, lookKey, normalizeLook, randomLook, sheetIndex, HEAD,
 } from "../look";
 
@@ -75,7 +75,7 @@ export default class Creator {
           h("canvas", { class: "quest-pic", width: TILE, height: TILE + HEAD, "data-pic": part, "data-value": String(i), "aria-hidden": "true" }),
           h("span", {}, name))));
       const arrow = (dir, label) => h("button", { type: "button", class: "quest-scroller-arrow", "aria-label": label, onclick: () => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: "smooth" }) }, dir < 0 ? "\u2039" : "\u203a");
-      return h("div", { class: "quest-scroller" }, arrow(-1, "Earlier styles"), track, arrow(1, "More styles"));
+      return h("div", { class: "quest-scroller" }, arrow(-1, "Scroll left"), track, arrow(1, "Scroll right"));
     };
     const row = (label, control) => h("div", { class: "quest-creator-row" }, h("span", { class: "quest-creator-label" }, label), control);
 
@@ -106,7 +106,7 @@ export default class Creator {
           row("Hair", swatches("h", HAIR_COLORS)),
           row("Style", pictures("y", HAIR_STYLES)),
           row("Eyes", swatches("e", EYES.map(([c, d], i) => (i === 0 ? ["#23213d", "#4a4668"] : [c, d])))),
-          row("Outfit", swatches("o", OUTFITS)),
+          row("Outfit", pictures("o", OUTFIT_NAMES)),
           row("Extra", pictures("a", ACCESSORIES)))),
       this.saveBox ? h("label", { class: "quest-check" }, this.saveBox, " Save this character to my account") : null,
       error,
