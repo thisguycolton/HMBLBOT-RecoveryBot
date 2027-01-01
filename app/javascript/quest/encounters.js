@@ -61,7 +61,15 @@ export const ENCOUNTERS = {
     gentleOnly: true,
     round: true,
     hint: () => "Bridge of Voices · a plank per voice",
-    lines: ["The river runs fast and there's no bridge. There are planks, though, and a lot of you."],
+    lines: ["A river cuts across the road and there's no bridge. There are planks, though, and a lot of you."],
+  },
+  climb: {
+    label: "Climb of Voices",
+    approach: "gentle",
+    gentleOnly: true,
+    round: true,
+    hint: () => "Climb of Voices · a foothold per voice",
+    lines: ["The path turns into a steep cliff. No rope, but there's a hiking pick, and a lot of you."],
   },
   lighthouse: {
     label: "Lighthouse",
@@ -105,10 +113,10 @@ export function rollEncounterKind(r) {
   if (r < 0.33) return "ghost";
   if (r < 0.36) return "cannon";
   if (r < 0.41) return "memory";
-  if (r < 0.46) return "bridge";
-  if (r < 0.50) return "lighthouse";
-  if (r < 0.54) return "vane";
-  if (r < 0.56) return "echo";
+  // (the Bridge of Voices isn't rolled: it comes up only where the road crosses a river)
+  if (r < 0.45) return "lighthouse";
+  if (r < 0.49) return "vane";
+  if (r < 0.51) return "echo";
   return "topic";
 }
 
@@ -116,9 +124,9 @@ export function rollEncounterKind(r) {
 export const OPENING_KIND = "echo";
 
 // Rare encounters keep at least this far (in tiles) from another of their kind
-export const SPACING_BY_KIND = { merchant: 12, ghost: 16, cannon: 22, memory: 16, bridge: 14, lighthouse: 18, vane: 16, echo: 30 };
+export const SPACING_BY_KIND = { merchant: 12, ghost: 16, cannon: 22, memory: 16, lighthouse: 18, vane: 16, echo: 30 };
 
-// Bridge of Voices: planks to cross. Saying "pass" lays a plank too.
+// Bridge / Climb of Voices: planks (footholds) to cross. Saying "pass" lays one too.
 export const BRIDGE_PLANKS = 5;
 // Lighthouse: voices on one topic (the first share plus anyone who says "Lantern") to light it
 export const LIGHTHOUSE_VOICES = 3;
@@ -137,7 +145,7 @@ export const WEATHER = [
 export const WEATHER_STOPS = 3;
 
 // Gentlest first: a tie at Crossroads Chorus takes the gentler road
-export const GENTLENESS = ["campfire", "memory", "echo", "well", "house", "topic", "castle", "bridge", "lighthouse", "vane", "merchant", "mystery", "cannon", "ghost"];
+export const GENTLENESS = ["campfire", "memory", "echo", "well", "house", "topic", "castle", "bridge", "climb", "lighthouse", "vane", "merchant", "mystery", "cannon", "ghost"];
 // Stops behind a locked gate: the rarer encounters, so a gate always guards something
 export const GATED_KINDS = ["ghost", "merchant", "cannon", "memory", "mystery", "lighthouse"];
 export const GATE_CHANCE = 0.35;

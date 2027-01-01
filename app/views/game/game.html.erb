@@ -1160,37 +1160,18 @@
           to { width: 260px; height: 260px; opacity: 0; border-width: 1px; }
         }
 
-        /* Bridge of Voices: planks over the water, one per voice */
+        /* Bridge of Voices: drawn with the map's own tiles on a canvas, shown at a whole-number scale */
         .quest-bridge {
-          display: grid;
-          grid-template-columns: repeat(5, 1fr);
-          gap: 6px;
-          padding: 26px 14px;
-          margin-top: 8px;
-          border-radius: 6px;
-          background: repeating-linear-gradient(170deg, #1f9983 0 10px, #22636b 10px 20px);
-          box-shadow: inset 0 0 0 2px var(--q-ink);
-          animation: quest-river 2s linear infinite;
-          background-size: 200% 100%;
+          display: block;
+          width: 448px;
+          max-width: 100%;
+          margin: 8px auto 0;
+          image-rendering: pixelated;
+          box-shadow: 0 0 0 3px var(--q-ink);
         }
 
-        @keyframes quest-river { to { background-position: -40px 0; } }
-
-        .quest-plank {
-          height: 34px;
-          border: 2px dashed rgba(255, 255, 255, .45);
-          border-radius: 3px;
-        }
-
-        .quest-plank.is-laid {
-          border: 2px solid var(--q-ink);
-          background: linear-gradient(180deg, #d69a4e 0 60%, #945848 60%);
-          animation: quest-pop .25s ease-out;
-        }
-
-        .quest-bridge.is-built { box-shadow: inset 0 0 0 2px var(--q-ink), 0 0 0 3px var(--q-accent); }
-
-        @keyframes quest-pop { from { transform: scale(.6); } }
+        .quest-bridge.is-built { box-shadow: 0 0 0 3px var(--q-ink), 0 0 0 6px var(--q-accent); }
+        .quest-bridge.quest-cliff { width: 160px; }
 
         /* Lighthouse: three lamps, one per voice on the topic */
         .quest-lighthouse {
@@ -1262,7 +1243,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .quest-sky, .quest-bridge, .quest-echo-ring { animation: none !important; }
+          .quest-sky, .quest-echo-ring { animation: none !important; }
         }
       </style>
 

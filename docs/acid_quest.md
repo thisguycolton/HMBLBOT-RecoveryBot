@@ -44,7 +44,8 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
   to any path/stop in view, over obstacles; one shot), town houses/wells/castles (castles lean
   12 Steps; wells give a tool).
 - **Tools** (`quest/tools.js`): boat/pickaxe/axe/rope each have 1–5 uses (5 rarest); each
-  obstacle crossed uses one; duplicates merge (capped at 5); legendary tools never wear out.
+  obstacle crossed uses one (rivers and cliffs never need one: the room can build a Bridge or
+  Climb of Voices, and a boat or rope is only the quick way over); duplicates merge (capped at 5); legendary tools never wear out.
   Spirit Lantern lights the fog farther for a few stops ("Someone else shares" is always offered). 9-slot toolbar with
   durability bars; legendaries glint.
 - **Help**: when every reachable stop is blocked, "Ask for help" opens by itself — a wandering
@@ -212,8 +213,16 @@ Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj
   `icon_echo/bridge/lighthouse/vane/sun/cloud/rain/storm/fog`):
   - **Echo Canyon** (`echo`, always the first stop of a new journey, `OPENING_KIND`): everyone says
     one word; the Guide taps Echo (Space) per voice. Only a ripple shows; no words, no count stored.
-  - **Bridge of Voices** (`bridge`): a gentle library topic; every voice, a pass included, lays a
-    plank (`BRIDGE_PLANKS` = 5). Built: the river gives a tool.
+  - **Bridge of Voices** (`bridge`) and its hiking twin **Climb of Voices** (`climb`): never
+    rolled as stops. `GameScene.travelTo` opens one (`onCrossing`, `QuestApp#openCrossing`) when
+    the chosen route crosses a river (`ford`) or a steep cliff (`climb`); `VOICE_CROSSINGS` in
+    `world/paths.js`, and `needsFor` no longer counts boats or ropes. A gentle library topic;
+    every voice, a pass included, lays a plank / moves the hiking pick a foothold up
+    (`BRIDGE_PLANKS` = 5), drawn on a canvas with the map's own tiles. Built, the whole river
+    crossing becomes `bridge` (the cliff step `ladder`) and the group walks on; "Row across with
+    the boat" / "Climb with the rope" spends the tool instead; "Find another road" leaves it.
+    Logged as a `round` plus an `obstacle` entry with `item: "voices"`. Older journeys may still
+    hold a `bridge` stop, which plays as before (built: the river gives a tool).
   - **Lighthouse** (`lighthouse`, can be gated): a normal topic stop with a lamp meter; with
     `LIGHTHOUSE_VOICES` (3) shares it lights (`grid[k].lit`) and lifts the fog `LIGHTHOUSE_REACH` tiles.
   - **Weather Vane** (`vane`): the room calls a weather word, the Guide taps the most heard

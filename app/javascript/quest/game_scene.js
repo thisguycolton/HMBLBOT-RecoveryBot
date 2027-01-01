@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import World from "./world/world";
 import { hash } from "./world/noise";
 import {
-  DIRS, CLEARED_AS, OBSTACLE_ITEM, key, parse, nodeAt, findRoute,
+  DIRS, CLEARED_AS, OBSTACLE_ITEM, VOICE_CROSSINGS, key, parse, nodeAt, findRoute,
   reachableTargets, carveBranch, routeToSettlement, openDirections, spacingForAttempt, placeGate,
 } from "./world/paths";
 import { F, X, XF, EXTRA_GID, WATER_PAIRS, SWAY_PAIRS, FOG_PAIRS, VILLAGER_WALK, VILLAGER_VARIANTS, STALL, waterFrame } from "./world/tiles";
@@ -33,11 +33,11 @@ const LANTERN_LIFT = 5;
 const SUNNY_LIFT = 4;
 const KIND_ICONS = {
   mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull", cannon: "icon_projectile", memory: "icon_gem",
-  echo: "icon_echo", bridge: "icon_bridge", lighthouse: "icon_lighthouse", vane: "icon_vane",
+  echo: "icon_echo", bridge: "icon_bridge", climb: "icon_pickaxe", lighthouse: "icon_lighthouse", vane: "icon_vane",
 };
 const KIND_COLORS = {
   mystery: 0xe8b33c, merchant: 0x854c30, campfire: 0xd27d2c, ghost: 0x5b6ee1, cannon: 0x57546f, memory: 0x2c8c9c,
-  echo: 0xb4523a, bridge: 0x945848, lighthouse: 0x3e6f9e, vane: 0x6b7a8f,
+  echo: 0xb4523a, bridge: 0x945848, climb: 0x7a6a4f, lighthouse: 0x3e6f9e, vane: 0x6b7a8f,
 };
 export const ITEM_NAMES = TOOL_NAMES;
 export const ITEM_A = TOOL_A;
@@ -80,6 +80,7 @@ export default class GameScene extends Phaser.Scene {
     this.onBlocked = data.onBlocked;
     this.onNeedsHelp = data.onNeedsHelp;
     this.onGate = data.onGate;
+    this.onCrossing = data.onCrossing; // a river or cliff on the way: the room builds its way over
     this.onLog = data.onLog; // journey log entries: moves, obstacles, items
     this.moving = false;
     this.locked = false;
@@ -523,7 +524,7 @@ export default class GameScene extends Phaser.Scene {
       const [cx, cy] = center(x, y);
 
       // Hints on obstacles, so the group knows which item gets them through
-      const hint = { ford: "icon_ship", climb: "icon_rope" }[tile.type];
+      const hint = { ford: "icon_bridge", climb: "icon_rope" }[tile.type];
       if (hint && (tile.type !== "ford" || tile.crossing === k || !tile.crossing)) {
         const icon = this.addIcon(hint, cx, cy);
         if (icon) this.markerLayer.add(icon.setAlpha(0.75));
@@ -790,7 +791,9 @@ export default class GameScene extends Phaser.Scene {
         const stop = this.describe(t.x, t.y);
         if (!r || !stop) return null;
         const missing = missingTool(r.needs, this.tools);
-        const gate = r.gates.length ? " \u00b7 locked gate" : "";
+        const gate = (r.gates.length ? " \u00b7 locked gate" : "")
+          + (r.route.some((s) => s.obstacle === "ford") ? " \u00b7 river to cross" : "")
+          + (r.route.some((s) => s.obstacle === "climb") ? " \u00b7 steep climb" : "");
         if (this.hiddenStop(t.x, t.y)) {
           return { x: t.x, y: t.y, distance: r.route.length, name: "???", hint: `Hidden in the fog${gate}`, icon: "icon_visibility_off", color: PLATE.fog, blockedBy: missing ? ITEM_NAMES[missing] : null, fog: true, gate: !!gate };
         }
@@ -956,6 +959,17 @@ export default class GameScene extends Phaser.Scene {
       });
       return;
     }
+    // A river or a steep cliff on the way: the Bridge (or Climb) of Voices. Built, or crossed
+    // with a boat or rope, the group walks on.
+    const over = found.route.find((s) => VOICE_CROSSINGS[s.obstacle]);
+    if (over && this.onCrossing) {
+      const item = OBSTACLE_ITEM[over.obstacle];
+      this.onCrossing({ x: over.x, y: over.y, kind: VOICE_CROSSINGS[over.obstacle], item, hasItem: usesLeft(this.tools || [], item) > 0 }, (how) => {
+        this.crossTogether(over, how);
+        this.travelTo(x, y);
+      });
+      return;
+    }
 
     this.moving = true;
     this.cameras.main.startFollow(this.traveler, true, 0.1, 0.1);
@@ -1004,6 +1018,25 @@ export default class GameScene extends Phaser.Scene {
       onUpdate: () => this.syncShadow(),
       onComplete: () => this.walkStep(route, i + 1, done),
     });
+  }
+
+  // how: "voices" (the room built it together) or "item" (rowed or roped across, spending it)
+  crossTogether(step, how) {
+    const tile = this.grid[key(step.x, step.y)];
+    if (!VOICE_CROSSINGS[tile?.type]) return;
+    if (how === "item") return this.clearObstacle(tile);
+    const was = tile.type;
+    // a river crossing is every ford cell that shares its id; a cliff is one step
+    const cells = was === "ford" && tile.crossing
+      ? Object.values(this.grid).filter((t) => t.type === "ford" && t.crossing === tile.crossing)
+      : [tile];
+    cells.forEach((t) => (t.type = CLEARED_AS[was]));
+    this.onLog?.("obstacle", { data: { obstacle: was, item: "voices" } });
+    this.onNotice?.(was === "ford"
+      ? "The Bridge of Voices holds. Everyone crosses together."
+      : "The Climb of Voices reaches the top. Everyone follows the footholds up, and leaves a ladder behind.");
+    this.redraw();
+    this.onChange?.();
   }
 
   // Spend the item and leave the cleared version behind for next time

@@ -25,7 +25,7 @@ import { voiceTiles } from "./voice_tiles";
 // }
 const SHARE_SECONDS = 180;
 // Card header colours for the whole-room tiles (they keep them whatever topic they draw)
-const TILE_HEADS = { echo: "#b4523a", bridge: "#945848", lighthouse: "#3e6f9e", vane: "#6b7a8f" };
+const TILE_HEADS = { echo: "#b4523a", bridge: "#945848", climb: "#7a6a4f", lighthouse: "#3e6f9e", vane: "#6b7a8f" };
 
 export default class TopicFlow {
   constructor(deps) {
@@ -57,7 +57,7 @@ export default class TopicFlow {
     this.setTopic(await this.drawOne());
     this.log("draw", this.fields({ approach: this.encounter.approach }));
     if (stop.kind === "ghost") return this.showGhost();
-    if (stop.kind === "bridge") return this.showBridge();
+    if (stop.kind === "bridge" || stop.kind === "climb") return this.showBridge();
     if (stop.kind === "mystery") {
       // Chaos: the road picks the topic and the way in; the group can still change either
       this.lens = randomLens(this.topicModes());
@@ -68,6 +68,7 @@ export default class TopicFlow {
 
   close() {
     this.stopTimer();
+    clearInterval(this.tileTimer);
   }
 
   // ---------- stages ----------
@@ -95,7 +96,7 @@ export default class TopicFlow {
     this.el.head.classList.toggle("quest-card-head-dark", mystery);
     const kindIcon = {
       mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull",
-      echo: "icon_echo", bridge: "icon_bridge", lighthouse: "icon_lighthouse", vane: "icon_vane",
+      echo: "icon_echo", bridge: "icon_bridge", climb: "icon_pickaxe", lighthouse: "icon_lighthouse", vane: "icon_vane",
     }[stop.kind];
     const showCategory = category && (this.topic || !kindIcon);
     this.el.icon.src = this.iconUrl(showCategory ? category.icon : kindIcon || "icon_path_follow");
@@ -426,7 +427,8 @@ export default class TopicFlow {
 
   pass() {
     this.stopTimer();
-    // a round the room already took part in just moves on
+    // at a river or cliff, passing means finding another road; a round the room took part in moves on
+    if (this.stop.crossing) return this.leaveCrossing(null);
     if (this.voices || this.planks) return this.finishRound();
     if (this.shares === 0) {
       this.log("pass", this.fields({}));
@@ -506,7 +508,7 @@ export default class TopicFlow {
   // Curated difficulty is a preference, never a filter: the ghost and a RISKY choice lean deep,
   // a campfire leans gentle. Unset topics count as standard.
   preferredDifficulty() {
-    if (this.stop.kind === "campfire" || this.stop.kind === "bridge") return "gentle";
+    if (["campfire", "bridge", "climb"].includes(this.stop.kind)) return "gentle";
     if (this.stop.kind === "ghost" || this.approach === "risky") return "deep";
     return null;
   }
@@ -518,7 +520,7 @@ export default class TopicFlow {
     // topic") the group stays in the category of the topic they were shown
     // (so can RISKY and CHAOS on the dial)
     const anywhere = !different &&
-      (["mystery", "campfire", "ghost", "bridge", "lighthouse"].includes(this.stop.kind) || ["risky", "chaos"].includes(this.approach));
+      (["mystery", "campfire", "ghost", "bridge", "climb", "lighthouse"].includes(this.stop.kind) || ["risky", "chaos"].includes(this.approach));
     const categoryId = anywhere ? null : this.category?.id ?? null;
     const [topic] = await this.draw({ categoryId, count: 1, exclude, difficulty: this.preferredDifficulty() });
     return topic || { id: null, title: this.category?.title || "Open share", subtitle: "Share whatever is on your heart today." };

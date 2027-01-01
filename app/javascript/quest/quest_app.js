@@ -234,7 +234,7 @@ export default class QuestApp {
     this.renderSky();
 
     const icons = Object.fromEntries(
-      [...this.allCategories.map((c) => c.icon), ...Object.values(ITEM_ICONS), "icon_interrogation", "icon_flag", "icon_path_follow", "icon_skull", "icon_projectile", "icon_visibility_off", "icon_echo", "icon_bridge", "icon_lighthouse", "icon_vane", OPEN_ROAD.icon]
+      [...this.allCategories.map((c) => c.icon), ...Object.values(ITEM_ICONS), "icon_interrogation", "icon_flag", "icon_path_follow", "icon_skull", "icon_projectile", "icon_visibility_off", "icon_echo", "icon_bridge", "icon_pickaxe", "icon_lighthouse", "icon_vane", OPEN_ROAD.icon]
         .map((n) => [n, iconUrl(n)])
     );
 
@@ -258,6 +258,7 @@ export default class QuestApp {
       onNotice: (message) => this.notice(message),
       onLog: (kind, fields) => this.logEntry(kind, fields),
       onGate: (gates, open) => this.openGate(gates, open),
+      onCrossing: (spot, cross) => this.openCrossing(spot, cross),
       onBlocked: (message) => {
         this.notice(message);
         this.pulseHelp();
@@ -457,7 +458,22 @@ export default class QuestApp {
 
   // ---------- stops ----------
 
-  openStop(stop) {
+  // A river or steep cliff on the road: the Bridge / Climb of Voices card. Built (or crossed with a
+  // boat or rope), the group walks on; "Find another road" leaves it as it is.
+  openCrossing(spot, cross) {
+    this.openStop({ ...spot, crossing: true, category_id: null }, (outcome) => {
+      this.closeCard();
+      if (outcome.crossed) {
+        if (outcome.topic?.id) (this.state.used_topic_ids ||= []).push(outcome.topic.id);
+        cross(outcome.crossed);
+      } else {
+        this.notice(spot.kind === "bridge" ? "The river keeps flowing. Another road, then." : "The cliff can wait. Another road, then.");
+        setTimeout(() => this.showFork(), 300);
+      }
+    });
+  }
+
+  openStop(stop, onResolve = null) {
     this.fork.hide();
     if (stop.kind === "cannon") return this.openCannon(stop);
     if (this.scene) this.scene.locked = true;
@@ -487,7 +503,7 @@ export default class QuestApp {
       allCategories: this.allCategories,
       rollReward: () => makeTool(this.scene?.neededItem() ?? TOOL_TYPES[Math.floor(Math.random() * TOOL_TYPES.length)]),
       excludeIds: () => [...(this.state.used_topic_ids || [])],
-      onResolve: (outcome) => this.resolveStop(outcome),
+      onResolve: onResolve || ((outcome) => this.resolveStop(outcome)),
     });
     const category = this.categories.find((c) => c.id === stop.category_id) || this.allCategories.find((c) => c.id === stop.category_id)
       || (stop.kind === "topic" ? OPEN_ROAD : undefined);

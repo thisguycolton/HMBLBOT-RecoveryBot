@@ -21,8 +21,9 @@ Your progress is saved, so you can pick it back up next meeting.
 ## Stops where everyone joins in
 
 - **Echo Canyon** (where every journey starts): everyone calls out one word for how they're arriving.
-- **Bridge of Voices:** go around the room with a sentence or two each. Every voice lays a plank, and saying "pass" lays one too. Five planks and you cross.
+- **Bridge of Voices** (when the road crosses a river): go around the room with a sentence or two each. Every voice lays a plank, and saying "pass" lays one too. Five planks and you cross. Carrying a boat? You can row across instead.
+- **Climb of Voices** (when the path turns into a steep cliff): the same, but every voice moves the hiking pick a foothold up the cliff. A rope gets you up quicker.
 - **Lighthouse:** when three people share on its topic, it lights and clears the fog for miles.
 - **Weather Vane:** everyone calls out the weather of their week. The one heard most sets the sky over the map for a few stops.
 
-> [!TIP] Keys for the Guide: 1–4 pick, Space taps a voice at the canyon or bridge, L lets someone else share, P passes, T takes the gentler road at a fork.
+> [!TIP] Keys for the Guide: 1–4 pick, Space taps a voice at the canyon, bridge or cliff, L lets someone else share, P passes, T takes the gentler road at a fork.

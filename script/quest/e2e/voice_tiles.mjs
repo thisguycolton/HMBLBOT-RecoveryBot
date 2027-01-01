@@ -1,7 +1,7 @@
 // Part of the ACID QUEST test scripts - see docs/acid_quest.md. Screenshots and generated
 // files go to tmp/quest-e2e/.
 // Voice tiles: Crossroads Chorus forks (call words, two roads, More roads, Tie), the optional
-// approach dial, Echo Canyon, Bridge of Voices, Lighthouse (+ "Someone else shares" for
+// approach dial, Echo Canyon, Bridge / Climb of Voices (rivers and cliffs only), Lighthouse (+ "Someone else shares" for
 // everyone) and Weather Vane.
 import { mkdirSync as __mkdir } from "node:fs";
 const __out = new URL("../../../tmp/quest-e2e/", import.meta.url).pathname;
@@ -47,6 +47,12 @@ async function load(state) {
   await page.waitForSelector("canvas");
   await page.waitForTimeout(1500);
 }
+async function reopen() {
+  await login();
+  await page.click(`.quest-session-open:has-text("${session.join_code}")`);
+  await page.waitForSelector("canvas");
+  await page.waitForTimeout(1500);
+}
 async function saved() {
   await page.goto("http://localhost:3000/game/game"); // leaving the board saves it
   await page.waitForTimeout(800);
@@ -87,12 +93,12 @@ await page.keyboard.press("Enter");
 await backToFork();
 ok((await resource("Connection")).trim() === "1", "the round adds Connection");
 
-console.log("handcrafted board: topic, bridge, lighthouse, vane");
+console.log("handcrafted board: topic, a river, lighthouse, vane");
 const base = { version: 3, used_topic_ids: [], history: [{ kind: "echo", topic_id: null, passed: false }], coins: 1, tools: [], resources: { connection: 1 } };
 const board = {
   "0,0": { type: "start", visited: true },
   "0,-1": { type: "path" }, "0,-2": { type: "path" }, "0,-3": { type: "topic", kind: "topic", category_id: null, visited: false },
-  "1,0": { type: "path" }, "2,0": { type: "path" }, "3,0": { type: "path" }, "4,0": { type: "topic", kind: "bridge", visited: false },
+  "1,0": { type: "path" }, "2,0": { type: "ford", axis: "h", crossing: "2,0" }, "3,0": { type: "ford", axis: "h", crossing: "2,0" }, "4,0": { type: "topic", kind: "campfire", visited: false },
   "-1,0": { type: "path" }, "-2,0": { type: "path" }, "-3,0": { type: "path" }, "-4,0": { type: "path" }, "-5,0": { type: "topic", kind: "lighthouse", visited: false },
   "0,1": { type: "path" }, "0,2": { type: "path" }, "0,3": { type: "path" }, "0,4": { type: "path" }, "0,5": { type: "path" }, "0,6": { type: "topic", kind: "vane", visited: false },
 };
@@ -130,18 +136,33 @@ await page.waitForSelector(".quest-lens-prompt");
 await page.click('button:has-text("Continue the journey")');
 await backToFork();
 
-console.log("bridge of voices");
+console.log("bridge of voices: only at a river");
 await page.keyboard.press("m").catch(() => {});
-await pick("Bridge of Voices");
-ok(await page.$(".quest-bridge"), "bridge card");
+ok((await forkRows()).some((r) => /Campfire.*river to cross/.test(r)), "the road over the river says so");
+await pick("river to cross");
+ok(await page.$(".quest-bridge"), "a river on the road opens the Bridge of Voices");
+ok(/Bridge of Voices/.test(await page.textContent('[data-quest="modalCategory"]')), "card header names the bridge");
+ok(await page.$('button:has-text("Cross the bridge")[disabled]'), "you can't cross before it's built");
+await page.click('button:has-text("Find another road")');
+await backToFork();
+ok((await saved()).game_state.grid["2,0"].type === "ford", "turning back leaves the river as it is");
+await reopen();
+await backToFork();
+await page.keyboard.press("m").catch(() => {});
+await pick("river to cross");
 ok(/Saying \u201cpass\u201d lays one too/.test(await stage()), "a pass lays a plank too");
+await page.keyboard.press("Enter"); await page.waitForTimeout(150);
+ok(await page.$(".quest-bridge"), "Enter doesn't cross an unbuilt bridge");
 for (let i = 0; i < 5; i++) { await page.keyboard.press(" "); await page.waitForTimeout(120); }
 ok(/The bridge holds/.test(await stage()), "five planks build the bridge");
-ok(await page.$(".quest-reward"), "a built bridge shows its reward");
 await page.screenshot({ path: "v4-bridge.png" });
 await page.keyboard.press("Enter");
+await page.waitForSelector('[data-quest="modalCategory"]:has-text("Campfire")', { timeout: 10000 });
+ok(true, "built, the group walks over the river to the campfire");
+let river = (await saved()).game_state.grid;
+ok(river["2,0"].type === "bridge" && river["3,0"].type === "bridge", `both river cells became a bridge: ${river["2,0"].type}/${river["3,0"].type}`);
+await reopen();
 await backToFork();
-ok(/The river gives you/.test(await page.textContent('[data-quest="toast"]')), "the river pays out");
 
 console.log("lighthouse");
 await page.keyboard.press("m").catch(() => {});
@@ -183,6 +204,35 @@ const st = journey.stats || journey.summary?.stats || {};
 ok(st.rounds_together >= 2, `rounds logged: ${st.rounds_together}`);
 ok(st.connections_made >= 3, `connection from rounds + lighthouse: ${st.connections_made}`);
 ok(st.hope_found >= 1, `hope from the weather vane: ${st.hope_found}`);
+
+console.log("climb of voices: only at a steep cliff");
+await load({ ...base, current_position: { x: 0, y: 0 }, tools: [{ type: "rope", uses: 1 }], grid: {
+  "0,0": { type: "start", visited: true },
+  "1,0": { type: "path" }, "2,0": { type: "climb", axis: "h", crossing: "cliff" }, "3,0": { type: "path" }, "4,0": { type: "topic", kind: "campfire", visited: false },
+  "0,1": { type: "path" }, "0,2": { type: "climb", axis: "v", crossing: "cliff" }, "0,3": { type: "path" }, "0,4": { type: "topic", kind: "echo", visited: false },
+} });
+await backToFork();
+rows = await forkRows();
+ok(rows.filter((r) => /steep climb/.test(r)).length === 2 && !rows.some((r) => /needs/.test(r)), `cliffs need no rope: ${rows.join(" | ")}`);
+await pick("Campfire");
+ok(await page.$(".quest-cliff"), "a cliff on the road opens the Climb of Voices");
+ok(/Climb of Voices/.test(await page.textContent('[data-quest="modalCategory"]')), "card header names the climb");
+ok(await page.$('button:has-text("Climb with the rope instead")'), "a rope offers a quicker way up");
+for (let i = 0; i < 5; i++) { await page.keyboard.press(" "); await page.waitForTimeout(120); }
+ok(/The pick reaches the top/.test(await stage()), "five voices move the pick to the top");
+await page.screenshot({ path: "v9-climb.png" });
+await page.keyboard.press("Enter");
+await page.waitForSelector('[data-quest="modalCategory"]:has-text("Campfire")', { timeout: 10000 });
+let cliff = (await saved()).game_state;
+ok(cliff.grid["2,0"].type === "ladder" && cliff.grid["0,2"].type === "climb", `only the climbed cliff became a ladder: ${cliff.grid["2,0"].type}/${cliff.grid["0,2"].type}`);
+ok((cliff.tools || []).some((t) => t.type === "rope"), "climbing together keeps the rope");
+await reopen();
+await backToFork();
+await pick("Echo");
+await page.click('button:has-text("Climb with the rope instead")');
+await page.waitForSelector('[data-quest="modalCategory"]:has-text("Echo")', { timeout: 10000 });
+cliff = (await saved()).game_state;
+ok(cliff.grid["0,2"].type === "ladder" && !(cliff.tools || []).some((t) => t.type === "rope" && t.uses > 0), "the rope gets them up and is spent");
 
 console.log("tie takes the gentler road");
 await load({ ...base, current_position: { x: 0, y: 0 }, grid: {

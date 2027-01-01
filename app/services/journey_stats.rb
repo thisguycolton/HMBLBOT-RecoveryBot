@@ -10,7 +10,7 @@ class JourneyStats
   COURAGE_ENCOUNTERS = %w[ghost mystery].freeze
   CONNECTION_MODES = %w[connection].freeze
   CONNECTION_ENCOUNTERS = %w[campfire house lighthouse].freeze
-  CONNECTION_ROUNDS = %w[echo bridge].freeze
+  CONNECTION_ROUNDS = %w[echo bridge climb].freeze
   HOPE_MODES = %w[looking_forward gratitude change].freeze
   HOPE_ROUNDS = %w[vane].freeze
 

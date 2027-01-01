@@ -5,7 +5,9 @@ import { smoothstep } from "./noise.js";
 //
 // Grid tile types (state.grid, which overrides the generated world):
 //   start, path, topic, stump, bridge, stairs, ladder   walkable
-//   ford (boat), boulder (pickaxe), log (axe), climb (rope)   walkable once the item is spent
+//   ford (a river: the room builds a Bridge of Voices, or rows across with a boat),
+//   climb (a steep cliff: the room hikes a Climb of Voices, or climbs with a rope),
+//   boulder (pickaxe), log (axe)   walkable once crossed / the item is spent
 //   gate     locked gate: walkable once the room votes to open it (becomes gate_open)
 //   stop     visit record for a building stop ({ visited, topic })
 //   water    river from older journeys, never walkable
@@ -57,7 +59,7 @@ function occupied(world, grid, x, y) {
 
 // Cheapest route from `from` to `to` over walkable tiles. Obstacles
 // (and locked gates) cost a lot so routes avoid them when there's another way.
-// Returns { route, needs: { boat, pickaxe, axe, rope }, gates: [{ x, y }] }.
+// Returns { route, needs: { boat, pickaxe, axe, rope }, gates: [{ x, y }], crossings: [crossing id] }.
 export function findRoute(world, grid, from, to) {
   const start = key(from.x, from.y), goal = key(to.x, to.y);
   const cost = new Map([[start, 0]]);
@@ -91,19 +93,22 @@ export function findRoute(world, grid, from, to) {
     const node = nodeAt(world, grid, x, y);
     route.unshift({ x, y, obstacle: node.obstacle, gate: node.gate, crossing: node.crossing });
   }
-  return { route, needs: needsFor(route), gates: route.filter((s) => s.gate).map(({ x, y }) => ({ x, y })) };
+  return {
+    route,
+    needs: needsFor(route),
+    gates: route.filter((s) => s.gate).map(({ x, y }) => ({ x, y })),
+    crossings: [...new Set(route.filter((s) => s.obstacle === "ford").map((s) => s.crossing ?? key(s.x, s.y)))],
+  };
 }
 
-// Items a route uses up. A river crossing takes one boat however wide it is.
+// Items a route must have. Rivers and cliffs never need one: the room can always build a Bridge
+// of Voices or hike a Climb of Voices (a boat or rope is only a quicker way over).
+export const VOICE_CROSSINGS = { ford: "bridge", climb: "climb" };
 export function needsFor(route) {
   const needs = { boat: 0, pickaxe: 0, axe: 0, rope: 0 };
-  const crossings = new Set();
   for (const step of route) {
     if (!step.obstacle) continue;
-    if (step.obstacle === "ford") {
-      if (crossings.has(step.crossing)) continue;
-      crossings.add(step.crossing);
-    }
+    if (VOICE_CROSSINGS[step.obstacle]) continue;
     needs[OBSTACLE_ITEM[step.obstacle]]++;
   }
   return needs;
