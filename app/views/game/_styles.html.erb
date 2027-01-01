@@ -1453,6 +1453,24 @@
         .quest-pic.quest-pic-face { width: 40px; height: 24px; margin: 12px 0; }
         .quest-creator-row[hidden] { display: none; }
         .quest-creator-pages { min-width: 0; }
+        /* the bug test room (ui/test_room.js) */
+        .quest-testroom { position: fixed; inset: 0; z-index: 2000; overflow-y: auto; padding: 16px 12px 40px; background: rgba(10, 8, 20, .72); }
+        .quest-testroom-card { box-sizing: border-box; width: min(600px, 100%); margin: 0 auto; padding: 14px; display: grid; gap: 10px; }
+        .quest-testroom-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .quest-testroom-head .quest-creator-title { margin: 0; }
+        .quest-testroom-walk { position: relative; }
+        .quest-testroom-field { display: block; width: 100%; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--q-ink); touch-action: none; }
+        .quest-testroom-tools, .quest-testroom-scenes { display: flex; flex-wrap: wrap; gap: 6px; }
+        .quest-testroom-scenes .quest-btn { flex: 1 1 150px; }
+        .quest-testroom-label { margin: 0; font-family: "Silkscreen", monospace; font-size: 11px; text-transform: uppercase; color: var(--q-muted); text-align: center; }
+        .quest-testroom .quest-bridge { margin-top: 0; }
+        .quest-pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 44px); gap: 4px; justify-content: center; margin-top: 8px; user-select: none; -webkit-user-select: none; touch-action: none; }
+        .quest-pad-btn { font-size: 18px; color: var(--q-text); background: rgba(20, 16, 30, .55); border: 2px solid rgba(255, 255, 255, .5); cursor: pointer; touch-action: none; }
+        .quest-pad-btn:active { background: var(--q-accent); color: var(--q-ink); }
+        .quest-pad-up { grid-column: 2; grid-row: 1; }
+        .quest-pad-left { grid-column: 1; grid-row: 2; }
+        .quest-pad-down { grid-column: 2; grid-row: 2; }
+        .quest-pad-right { grid-column: 3; grid-row: 2; }
         .quest-creator-rows[hidden] { display: none; }
         .quest-steps { list-style: none; margin: 0 0 12px; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; }
         .quest-step { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 4px; font: 10px "Silkscreen", monospace; text-transform: uppercase; color: var(--q-muted); background: transparent; border: 2px solid transparent; cursor: pointer; }

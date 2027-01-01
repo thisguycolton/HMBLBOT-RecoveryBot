@@ -14,6 +14,7 @@ import Creator from "./ui/creator.js";
 import { normalizeLook, buildSheet, sheetIndex, WALK_FRAMES, HEAD } from "./look.js";
 import { PARTY_ON_MAP } from "./game_scene";
 import { setSceneLooks, sheets } from "./ui/tile_scenes";
+import TestRoom from "./ui/test_room";
 import QRCode from "qrcode";
 import { castleCalling } from "./dungeon.js";
 import { renderSummary, copySummary } from "./ui/journey_summary";
@@ -77,6 +78,19 @@ export default class QuestApp {
       if (this.el.guideMenu && !this.el.guideMenu.hidden && !e.target.closest?.(".quest-guide")) this.closeGuideMenu();
     });
     document.addEventListener("keydown", (e) => this.handleKey(e));
+    // the bug test room: Option/Alt+Shift+T, the Guide menu, or ?testroom=1
+    this.testRoom = new TestRoom({
+      getLook: () => this.state?.look || this.deviceLook(),
+      onClose: () => setSceneLooks({ traveler: this.state?.look || null, party: this.sceneParty || [] }),
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.code !== "KeyT" || !e.shiftKey || !e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.testRoom.open) this.testRoom.close();
+      else this.openTestRoom();
+    }, true);
+    if (new URLSearchParams(window.location.search).has("testroom")) setTimeout(() => this.openTestRoom(), 0);
     // Leaving or backgrounding the page: send what hasn't been saved yet
     window.addEventListener("pagehide", () => this.saveOnExit());
     document.addEventListener("visibilitychange", () => document.hidden && this.saveOnExit());
@@ -326,6 +340,11 @@ export default class QuestApp {
     this.scene?.setTravelerLook(look);
   }
 
+  openTestRoom() {
+    this.closeGuideMenu();
+    this.testRoom.show();
+  }
+
   // Guide menu > My character
   openCreator() {
     this.closeGuideMenu();
@@ -362,7 +381,8 @@ export default class QuestApp {
     const members = party.members;
     const shown = members.slice(-PARTY_ON_MAP);
     this.scene?.setParty(shown, { more: members.length - shown.length, names: party.names });
-    setSceneLooks({ party: members.slice(0, 3).map((m) => m.look) });
+    this.sceneParty = members.slice(0, 3).map((m) => m.look);
+    setSceneLooks({ party: this.sceneParty });
     const forkUp = this.syncPartyFork();
     this.fork.setVotes(forkUp ? party.counts : {});
     if (this.el.partyCount) this.el.partyCount.textContent = members.length ? ` \u00b7 ${members.length}` : "";

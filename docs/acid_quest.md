@@ -302,6 +302,16 @@ Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj
   the QR code in its corner. HostDeck gets the code in `quest_window` and "Copy invite for chat".
   Members are deleted when the journey completes or after a day (`QuestSession#prune_party!`).
   Test: `script/quest/e2e/party.mjs`; `test/controllers/api/quest_parties_controller_test.rb`.
+- **The creator** is a step-by-step wizard (Start, Face, Hair, Outfit, Hat, Extras). A look is now
+  `{s,h,y,o,a,e,w,x,l,i,t,u}`: also eye color, outfit style, extra color, lenses, eye shape, hat
+  and hat color. 25 hair styles (`hair_art.js`), 22 hats with their own row (`hat_art.js`; brimmed
+  hats tuck the hair under them, toppers sit on the hairline, `HAT_FIT` in `look.js`), glasses
+  with frame and lens colors. New options go at the end of each list so saved looks keep working.
+- **Bug test room** (`ui/test_room.js`): Option/Alt+Shift+T, Guide ▾ > Test room, or
+  `/game/game?testroom=1` (works before signing in, and on phones with the on-screen pad). Walk
+  the character round a field in four directions, edit it or roll a random one, add a party of
+  three, and play every card scene and dungeon room with buttons standing in for the voices.
+  Touches no journey and nothing on the server.
 
 ## Phase 3: AI on free tiers (built; live once keys are set)
 

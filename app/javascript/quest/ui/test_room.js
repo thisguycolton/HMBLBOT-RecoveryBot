@@ -1,0 +1,235 @@
+import { h } from "./topic_flow";
+import {
+  loop, painter, setSceneLooks, TILE, walkFrame,
+  bridgeScene, cliffScene, echoScene, BRIDGE_COLS, CLIFF_COLS, CLIFF_ROWS, ECHO_COLS, ECHO_ROWS,
+} from "./tile_scenes";
+import { SCENES, ROOM_COLS, ROOM_ROWS } from "./dungeon_scenes";
+import Creator from "./creator";
+import { F } from "../world/tiles";
+import { randomLook } from "../look";
+
+// The bug test room: a little field to walk the character round in (arrow keys / WASD, or the
+// pad on a phone), and every cut scene and dungeon room to play with that character, with
+// buttons standing in for the room's voices. Nothing here touches a journey or the server.
+// Opened with Option/Alt+Shift+T, the Guide menu, or /game/game?testroom=1.
+//
+// new TestRoom({ getLook, onLook, onClose }).open()
+
+// the field is drawn 3x on a phone-sized box and up to 12x7 tiles on a wide one
+const MAX_COLS = 12, MIN_COLS = 6, ROWS = 7;
+const SPEED = 48; // px per second
+const PLANKS = 5; // voices a bridge, climb or counted room needs here
+
+// what each scene's buttons do: [label, (scene, ctx) => void]
+const SCENE_LIST = [
+  ["Bridge of Voices", "bridge"], ["Climb of Voices", "climb"], ["Echo Canyon", "echo"],
+  ["Portcullis", "portcullis"], ["Torch Hall", "torches"], ["Rune Door", "runes"],
+  ["Sleeping Dragon", "dragon"], ["Treasure Scales", "scales"], ["Knight", "knight"],
+];
+const RUNES = 4;
+
+export default class TestRoom {
+  constructor(opts) {
+    this.opts = opts;
+    this.held = new Set(); // directions held down
+    this.party = [];
+    this.onKey = (e) => this.key(e, true);
+    this.onKeyUp = (e) => this.key(e, false);
+  }
+
+  get open() {
+    return !!this.el;
+  }
+
+  show() {
+    if (this.el) return;
+    this.look = this.opts.getLook() || randomLook();
+    this.pos = { x: (MIN_COLS * TILE) / 2 - TILE / 2, y: 2 * TILE };
+    this.dir = "down";
+    this.flip = false;
+    this.el = h("div", { class: "quest-testroom", role: "dialog", "aria-label": "Test room" });
+    (document.querySelector(".quest-root") || document.body).append(this.el);
+    document.addEventListener("keydown", this.onKey, true);
+    document.addEventListener("keyup", this.onKeyUp, true);
+    this.applyLooks();
+    this.home();
+  }
+
+  close() {
+    if (!this.el) return;
+    this.stopAll();
+    document.removeEventListener("keydown", this.onKey, true);
+    document.removeEventListener("keyup", this.onKeyUp, true);
+    this.el.remove();
+    this.el = null;
+    this.opts.onClose?.();
+  }
+
+  applyLooks() {
+    setSceneLooks({ traveler: this.look, party: this.party });
+  }
+
+  stopAll() {
+    this.stopWalk?.();
+    this.stopWalk = null;
+    this.scene?.stop?.();
+    this.scene = null;
+    this.creator?.close();
+    this.creator = null;
+  }
+
+  frame(...children) {
+    this.el.replaceChildren(h("div", { class: "quest-testroom-card quest-window" },
+      h("div", { class: "quest-testroom-head" },
+        h("p", { class: "quest-creator-title" }, "Test room"),
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.close() }, "Close \u00b7 Esc")),
+      ...children));
+  }
+
+  // the field, the pad, the character buttons and the scene list
+  home() {
+    this.stopAll();
+    const field = h("canvas", { class: "quest-testroom-field", width: MAX_COLS * TILE, height: ROWS * TILE, "aria-label": "Walk with the arrow keys or the pad" });
+    this.stopWalk = this.walk(field);
+    const pad = h("div", { class: "quest-pad" }, ...[["up", "\u25b2"], ["left", "\u25c0"], ["down", "\u25bc"], ["right", "\u25b6"]].map(([d, label]) => {
+      const hold = (on) => (e) => { e.preventDefault(); if (on) this.held.add(d); else this.held.delete(d); };
+      return h("button", { type: "button", class: `quest-pad-btn quest-pad-${d}`, "aria-label": `Walk ${d}`,
+        onpointerdown: hold(true), onpointerup: hold(false), onpointerleave: hold(false), onpointercancel: hold(false), oncontextmenu: (e) => e.preventDefault() }, label);
+    }));
+    this.frame(
+      h("div", { class: "quest-testroom-walk" }, field, pad),
+      h("div", { class: "quest-testroom-tools" },
+        h("button", { type: "button", class: "quest-btn", onclick: () => this.editLook() }, "Edit character"),
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => { this.look = randomLook(); this.applyLooks(); this.opts.onLook?.(this.look); } }, "Random"),
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", "data-party": "", onclick: (e) => {
+          this.party = this.party.length ? [] : [randomLook(), randomLook(), randomLook()];
+          this.applyLooks();
+          e.currentTarget.textContent = this.party.length ? "Party: 3" : "Party: none";
+        } }, this.party.length ? "Party: 3" : "Party: none")),
+      h("p", { class: "quest-testroom-label" }, "Cut scenes and minigames"),
+      h("div", { class: "quest-testroom-scenes" }, ...SCENE_LIST.map(([label, key]) =>
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", "data-scene": key, onclick: () => this.play(key, label) }, label))),
+    );
+  }
+
+  // walking round the field: four directions, the same walk frames as the map
+  walk(canvas) {
+    let last = null, moving = false, since = 0;
+    return loop(canvas, (ctx, t, art) => {
+      const p = painter(ctx, art);
+      const dt = last == null ? 0 : Math.min(0.1, (t - last) / 1000);
+      last = t;
+      const cols = Math.max(MIN_COLS, Math.min(MAX_COLS, Math.round(canvas.clientWidth / (3 * TILE)) || MAX_COLS));
+      const rows = cols < 9 ? 5 : ROWS;
+      if (canvas.width !== cols * TILE) { canvas.width = cols * TILE; canvas.height = rows * TILE; ctx.imageSmoothingEnabled = false; }
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) p.rpg(F.grass[(c * 3 + r * 5) % F.grass.length], c * TILE, r * TILE);
+      let dx = 0, dy = 0;
+      if (this.held.has("left")) dx -= 1;
+      if (this.held.has("right")) dx += 1;
+      if (this.held.has("up")) dy -= 1;
+      if (this.held.has("down")) dy += 1;
+      // one direction at a time, like the map (the last pressed wins ties by order above)
+      if (dx && dy) dy = 0;
+      if (dx || dy) {
+        if (!moving) since = t;
+        moving = true;
+        this.dir = dx ? "side" : dy < 0 ? "up" : "down";
+        if (dx) this.flip = dx > 0;
+        this.pos.x = Math.max(0, Math.min((cols - 1) * TILE, this.pos.x + dx * SPEED * dt));
+        this.pos.y = Math.max(TILE / 2, Math.min((rows - 1) * TILE, this.pos.y + dy * SPEED * dt));
+      } else moving = false;
+      this.pos.x = Math.min(this.pos.x, (cols - 1) * TILE);
+      this.pos.y = Math.min(this.pos.y, (rows - 1) * TILE);
+      const frames = F.walk[this.dir];
+      const n = moving ? walkFrame(frames, t - since) : frames[1];
+      // the party trails behind, a step apart
+      this.party.forEach((_, k) => {
+        const back = (k + 1) * 14;
+        const ox = this.dir === "side" ? (this.flip ? -back : back) : (k % 2 ? 6 : -6);
+        const oy = this.dir === "up" ? back : this.dir === "down" ? -back : 0;
+        p.sprite(frames[1], this.pos.x + ox, this.pos.y + oy, this.flip, k);
+      });
+      p.sprite(n, this.pos.x, this.pos.y, this.flip);
+    });
+  }
+
+  key(e, down) {
+    if (!this.el) return;
+    if (e.target.closest?.("input, textarea")) return;
+    if (down && e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation();
+      return this.scene || this.creator ? this.home() : this.close();
+    }
+    const d = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right", W: "up", S: "down", A: "left", D: "right" }[e.key];
+    if (d && this.stopWalk) {
+      e.preventDefault(); e.stopPropagation();
+      if (down) this.held.add(d); else this.held.delete(d);
+      return;
+    }
+    if (down && this.sceneKeys?.[e.key]) { e.preventDefault(); e.stopPropagation(); this.sceneKeys[e.key](); }
+    // keep the game underneath from reacting while the room is open
+    if (down) e.stopPropagation();
+  }
+
+  editLook() {
+    this.stopAll();
+    const box = h("div");
+    this.frame(box);
+    this.creator = new Creator(box, {
+      look: this.look,
+      doneLabel: "Use this character",
+      onCancel: () => this.home(),
+      onDone: ({ look }) => {
+        this.look = look;
+        this.applyLooks();
+        this.opts.onLook?.(look);
+        this.home();
+      },
+    });
+  }
+
+  // one scene, with buttons for what the room would do
+  play(key, label) {
+    this.stopAll();
+    this.held.clear();
+    const size = key === "bridge" ? [BRIDGE_COLS, 3] : key === "climb" ? [CLIFF_COLS, CLIFF_ROWS] : key === "echo" ? [ECHO_COLS, ECHO_ROWS] : [ROOM_COLS, ROOM_ROWS];
+    const canvas = h("canvas", { class: `quest-bridge${key === "climb" ? " quest-cliff" : ""}`, width: size[0] * TILE, height: size[1] * TILE, "aria-hidden": "true" });
+    const status = h("p", { class: "quest-testroom-label", role: "status" });
+    let count = 0;
+    const counted = (total) => () => { count = Math.min(total, count + 1); this.scene.update(count); status.textContent = `${count} of ${total}`; };
+    let buttons;
+    if (key === "bridge" || key === "climb") {
+      this.scene = (key === "bridge" ? bridgeScene : cliffScene)(canvas, PLANKS);
+      buttons = [["A voice", counted(PLANKS)]];
+    } else if (key === "echo") {
+      this.scene = echoScene(canvas);
+      buttons = [["Call out", () => this.scene.voice()]];
+    } else if (key === "runes") {
+      this.scene = SCENES.runes(canvas);
+      let seq = [];
+      buttons = [
+        ["Show a pattern", () => { seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * RUNES)); status.textContent = "Watch\u2026"; this.scene.flash(seq, () => { status.textContent = "Press the runes"; }); }],
+        ["Right rune", () => this.scene.press(seq.shift() ?? 0, true)],
+        ["Wrong rune", () => this.scene.press(0, false)],
+        ["Open", () => this.scene.open()],
+      ];
+    } else if (key === "scales") {
+      this.scene = SCENES.scales(canvas);
+      const show = () => { const c = this.scene.counts(); status.textContent = `${c.left} left, ${c.right} right`; };
+      buttons = [["Coin left", () => { this.scene.drop("left"); show(); }], ["Coin right", () => { this.scene.drop("right"); show(); }]];
+    } else {
+      this.scene = SCENES[key](canvas, PLANKS);
+      buttons = [["A voice", counted(PLANKS)]];
+    }
+    this.sceneKeys = Object.fromEntries(buttons.map(([, fn], i) => [String(i + 1), fn]));
+    this.frame(
+      h("p", { class: "quest-testroom-label" }, label),
+      canvas,
+      status,
+      h("div", { class: "quest-testroom-tools" },
+        ...buttons.map(([text, fn], i) => h("button", { type: "button", class: "quest-btn", onclick: fn }, `${text} \u00b7 ${i + 1}`)),
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.play(key, label) }, "Again"),
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.home() }, "Back")),
+    );
+  }
+}
