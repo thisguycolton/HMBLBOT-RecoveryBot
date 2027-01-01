@@ -4,7 +4,7 @@
 <%= render "game/styles" %>
 <style>
   .quest-root.quest-join-root { overflow: auto; background: radial-gradient(ellipse at 50% 20%, #3b3f8e 0%, #1a1830 75%); }
-  .quest-join { width: min(620px, calc(100% - 24px)); margin: 14px auto 40px; padding: 18px; }
+  .quest-join { box-sizing: border-box; width: min(620px, calc(100% - 24px)); margin: 14px auto 40px; padding: 18px; }
   .quest-join h1 { margin: 0 0 6px; font-family: Silkscreen, monospace; font-size: 20px; color: var(--q-accent); }
   .quest-join .quest-lead { margin: 0 0 14px; color: var(--q-muted); font-size: 15px; line-height: 1.4; }
   .quest-join-me { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }

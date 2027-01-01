@@ -1417,9 +1417,9 @@
 
         /* Character creator (ui/creator.js): the Guide's traveler and people joining the party */
         .quest-creator-title { margin: 0 0 8px; font-family: "Silkscreen", monospace; font-size: 14px; color: var(--q-accent); }
-        .quest-creator { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-        .quest-creator-side { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-        .quest-creator-preview { width: 192px; height: 96px; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--q-ink); }
+        .quest-creator { display: flex; flex-direction: column; gap: 12px; }
+        .quest-creator-side { display: flex; flex-direction: column; gap: 8px; align-items: center; width: 100%; }
+        .quest-creator-preview { width: 100%; height: 96px; display: block; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--q-ink); }
         .quest-creator-rows { flex: 1; min-width: 240px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
         .quest-creator-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; align-items: center; }
         .quest-creator-label { font-family: "Silkscreen", monospace; font-size: 10px; text-transform: uppercase; color: var(--q-muted); }
@@ -1452,7 +1452,7 @@
         .quest-pic { width: 32px; height: 48px; display: block; image-rendering: pixelated; background: #6aa84f; }
         .quest-pic.quest-pic-face { width: 40px; height: 24px; margin: 12px 0; }
         .quest-creator-row[hidden] { display: none; }
-        .quest-creator-pages { flex: 1; min-width: 240px; }
+        .quest-creator-pages { min-width: 0; }
         .quest-creator-rows[hidden] { display: none; }
         .quest-steps { list-style: none; margin: 0 0 12px; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; }
         .quest-step { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 4px; font: 10px "Silkscreen", monospace; text-transform: uppercase; color: var(--q-muted); background: transparent; border: 2px solid transparent; cursor: pointer; }
@@ -1460,7 +1460,6 @@
         .quest-step.is-done b { background: #6aa84f; }
         .quest-step[aria-current="step"] { color: var(--q-accent); border-color: var(--q-accent); }
         .quest-step[aria-current="step"] b { background: var(--q-accent); }
-        .quest-creator-side { position: sticky; top: 0; }
         @media (max-width: 480px) { .quest-step span { display: none; } .quest-step[aria-current="step"] span { display: inline; } }
         .quest-preset-btn { padding: 2px; cursor: pointer; background: #6aa84f; border: 2px solid var(--q-ink); }
         .quest-preset { width: 32px; height: 48px; display: block; image-rendering: pixelated; }

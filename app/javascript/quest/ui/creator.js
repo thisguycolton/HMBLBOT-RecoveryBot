@@ -201,10 +201,13 @@ export function walkingPreview(canvas, getLook) {
     const p = painter(ctx, art);
     const look = getLook();
     if (lookKey(look) !== key) { key = lookKey(look); sheet = buildSheet(art.rpg, look); }
-    for (let c = 0; c < 4; c++) for (let r = 0; r < 2; r++) p.rpg(F.grass[(c + r * 2) % F.grass.length], c * TILE, r * TILE);
+    // as wide as the box, drawn 3x (the character stays the same size, in the middle)
+    const wide = Math.max(4 * TILE, Math.round(canvas.clientWidth / 3));
+    if (canvas.width !== wide) { canvas.width = wide; ctx.imageSmoothingEnabled = false; }
+    for (let c = 0; c < Math.ceil(wide / TILE); c++) for (let r = 0; r < 2; r++) p.rpg(F.grass[(c * 3 + r * 2) % F.grass.length], c * TILE, r * TILE);
     const [dir, flip] = order[Math.floor(t / 1400) % 4];
     const n = WALK_FRAMES[dir][Math.floor(t / 150) % 4];
-    drawFrame(ctx, sheet, n, 1.5 * TILE, TILE / 2 + 1, flip);
+    drawFrame(ctx, sheet, n, Math.round(wide / 2 - TILE / 2), TILE / 2 + 1, flip);
   });
 }
 
