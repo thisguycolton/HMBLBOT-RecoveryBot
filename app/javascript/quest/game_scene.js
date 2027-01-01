@@ -1183,6 +1183,90 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // ---------- the castle (the dungeon run) ----------
+
+  // The nearest castle in the world, as its gate stop, or null
+  nearestCastle(radius = 120) {
+    const here = this.state.current_position;
+    let best = null;
+    for (const s of this.world.settlementsNear(here.x, here.y, radius)) {
+      if (s.kind !== "castle") continue;
+      const gate = s.stops.find((st) => st.kind === "castle");
+      if (!gate) continue;
+      const d = Math.hypot(gate.x - here.x, gate.y - here.y);
+      if (!best || d < best.d) best = { x: gate.x, y: gate.y, d };
+    }
+    return best;
+  }
+
+  // The castle road, for the fork once the castle calls
+  castleOption() {
+    const castle = this.nearestCastle();
+    const here = this.state.current_position;
+    return {
+      x: castle?.x ?? here.x,
+      y: castle?.y ?? here.y,
+      castle: true,
+      featured: true,
+      kind: "castle",
+      distance: 0,
+      name: "The Castle",
+      hint: "the dungeon run, the journey's finale",
+      icon: "icon_door",
+      color: 0x4b3a6b,
+    };
+  }
+
+  // Off to the castle: walk if the road is there and short, otherwise a banner-carrying eagle
+  // flies the traveler over; with no castle anywhere near, the dungeon opens right here.
+  // open(stop) is called on arrival.
+  goToCastle(open) {
+    const here = this.state.current_position;
+    const castle = this.nearestCastle();
+    if (!castle) return open({ x: here.x, y: here.y, kind: "castle", category_id: null, inPlace: true });
+    if (castle.x === here.x && castle.y === here.y) return open(this.describe(here.x, here.y));
+    const found = findRoute(this.world, this.grid, here, castle);
+    if (found && found.route.length <= 30 && !found.gates.length && canAfford(found.needs, this.tools)) {
+      this.closeUp(false);
+      return this.travelTo(castle.x, castle.y);
+    }
+    this.onNotice?.("The castle calls: an eagle swoops down and carries you to its gate.");
+    this.closeUp(false);
+    this.flyTo(castle.x, castle.y, () => open(this.describe(castle.x, castle.y) || { x: castle.x, y: castle.y, kind: "castle", category_id: null }));
+  }
+
+  // Fly the traveler to (x, y) in a long arc, the camera following
+  flyTo(x, y, done) {
+    this.moving = true;
+    const tx = x * TILE + TILE / 2, ty = y * TILE + TILE / 2 - 3;
+    const sx = this.traveler.x, sy = this.traveler.y;
+    const height = Math.min(220, 60 + Math.hypot(tx - sx, ty - sy) * 0.3);
+    this.cameras.main.startFollow(this.traveler, true, 0.12, 0.12);
+    this.traveler.setFrame(2);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: Math.min(2600, 900 + Math.hypot(tx - sx, ty - sy) * 2),
+      ease: "Sine.easeInOut",
+      onUpdate: (tw) => {
+        const t = tw.getValue();
+        this.traveler.setPosition(sx + (tx - sx) * t, sy + (ty - sy) * t - Math.sin(Math.PI * t) * height);
+        this.travelerShadow.setPosition(sx + (tx - sx) * t, sy + (ty - sy) * t + 9).setScale(1 - 0.6 * Math.sin(Math.PI * t));
+      },
+      onComplete: () => {
+        this.travelerShadow.setScale(1);
+        this.cameras.main.stopFollow();
+        this.centerOnTraveler(true);
+        this.moving = false;
+        this.state.current_position = { x, y };
+        this.onLog?.("move", { data: { tiles: Math.round(Math.hypot(x - sx / TILE, y - sy / TILE)), cannon: true } });
+        this.drawGlows();
+        this.onChange?.();
+        done();
+      },
+    });
+  }
+
   // ---------- camera / input ----------
 
   centerOnTraveler(animate = true) {

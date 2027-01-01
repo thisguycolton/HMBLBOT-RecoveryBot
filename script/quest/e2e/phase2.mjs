@@ -9,6 +9,7 @@ import { chromium } from "playwright-core";
 const W = 1200, H = 800;
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = [];
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
 page.on("console", (m) => m.type() === "error" && !/quill|vite-dev\/\?token|ERR_CONNECTION_REFUSED|ERR_FAILED/.test(m.text()) && errors.push("console: " + m.text()));
@@ -218,6 +219,7 @@ await shot("p2-11-fog-lifted.png");
 
 console.log("quest complete");
 page.once("dialog", (d) => d.accept());
+await page.click('[data-quest="guideMenuButton"]');
 await page.click('button:has-text("End journey")');
 await page.waitForSelector('[data-quest="summary"]:not([hidden])', { timeout: 8000 });
 const summary = await page.textContent('[data-quest="summaryBody"]');

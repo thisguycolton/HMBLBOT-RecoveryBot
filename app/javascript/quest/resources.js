@@ -17,7 +17,7 @@ const RISK_APPROACHES = ["risky", "chaos"];
 const RISK_ENCOUNTERS = ["ghost", "mystery"];
 const CONNECTION_MODES = ["connection"];
 const CONNECTION_ENCOUNTERS = ["campfire", "house", "lighthouse"];
-const CONNECTION_ROUNDS = ["echo", "bridge", "climb"];
+const CONNECTION_ROUNDS = ["echo", "bridge", "climb", "dungeon"];
 const HOPE_ROUNDS = ["vane"];
 const HOPE_MODES = ["looking_forward", "gratitude", "change"];
 

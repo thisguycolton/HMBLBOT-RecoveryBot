@@ -7,6 +7,7 @@ process.chdir(__out);
 import { chromium } from "playwright-core";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = [], draws = [];
 page.on("response", async (r) => { if (r.url().includes("/quest_topics/draw")) { const u = new URL(r.url()); draws.push({ asked: u.searchParams.get("category_id"), got: (await r.json()).map((t) => t.topic_category_id) }); } });
 page.on("pageerror", (e) => errors.push(e.message));

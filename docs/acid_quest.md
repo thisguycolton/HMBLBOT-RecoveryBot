@@ -247,6 +247,37 @@ Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj
 - Tests: `voice_unit.mjs` (Node) and `voice_tiles.mjs` (browser; `CHROME_PATH=` runs it with a
   Chromium build). Other suites were updated for the optional dial and two-road forks.
 
+## The castle dungeon, pacing, intro and HostDeck (2026-12-31)
+
+- **Pacing for a 30-45 minute meeting** (`quest/dungeon.js`, pure): `state.play_seconds` counts
+  while the page is visible (`QuestApp#startClock`, every 5s; HUD shows `Nm`). From
+  `CASTLE_CALL_MINUTES` (22) the fork always offers "The Castle" (`castleCalling`,
+  `GameScene#castleOption`). The journey can run short or long: from `SHORT_RUN_AFTER_MINUTES` (32)
+  the door suggests the short run (3 rooms) over the full run (6).
+- **Skip to the castle** (Guide ▾ menu, Shift+C, or HostDeck): `GameScene#goToCastle` walks to the
+  nearest castle gate if the road is short and open, else an eagle flies the party there; with no
+  castle nearby the dungeon opens where they stand (`inPlace`).
+- **Six rooms** (`ROOMS`; `ui/dungeon_flow.js` `DungeonRun`, scenes in `ui/dungeon_scenes.js`,
+  8x5 tile canvases): Portcullis (voices raise the gate), Torches (voices light a mural), Rune
+  Door (Simon-says: the room calls back the glowing runes, keys 1-4, R repeats), Sleeping Dragon
+  (tiptoe past with a share each), Scales (would-you-rather: the room weighs two coins, W), the
+  Knight (each voice weakens him until he turns into the treasure chest). N skips a room; the
+  finale gives a legendary tool and 3 coins, then End journey or Keep exploring. A room is logged
+  as a `round` with `encounter: "dungeon"` and `data.room`; `state.dungeon` keeps the run (resumes).
+- **Intro** (`ui/tutorial.js`): five 10-second slides (welcome, fork, share, together, castle)
+  open on a fresh journey (`state.intro_seen`; `localStorage.questIntro = "off"` turns it off,
+  which the browser tests do) and from Guide ▾ > How to play. Space/→ next, ← back, Esc skips.
+- **HostDeck**: the activity kind `acid_quest` (`HostingSession::ACTIVITY_KINDS`, `AcidQuest` in
+  `hosting/Activity.jsx`). "Open the game to share" opens `/game/game?live=CODE` (the session's
+  code). The game (`quest/live_link.js`) polls `GET /api/quest_links/:code?status=` every 1.5s
+  (`Api::QuestLinksController`): it sends what it shows (screen, title, minutes, the labels of
+  the visible buttons of the intro / card / summary / fork, `QuestApp#remoteStatus`), kept in
+  `activity.quest_window` by one `jsonb_set` without a version bump (`HostingSession#quest_window!`)
+  so the hosts' 3s ping brings it; and gets `activity.quest_commands` (last 20, ids), running those
+  newer than when it opened (`QuestApp#remoteCommand`). The deck's buttons send act `quest` with
+  `data.op` click (value = place, name = label; matched again by label) / voice / castle / intro / end.
+  Test: `script/quest/e2e/hostdeck_remote.mjs` after `hostdeck_seed.rb` (dev database).
+
 ## Phase 3: AI on free tiers (built; live once keys are set)
 
 Decisions with the user: no paid Claude key. Use free tiers - Google Gemini and OpenRouter's

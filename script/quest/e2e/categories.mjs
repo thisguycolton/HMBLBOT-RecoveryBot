@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 const W = 1200, H = 800, BASE = "http://localhost:3000/game/game";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = [], draws = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("response", async (r) => {

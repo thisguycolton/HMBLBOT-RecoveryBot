@@ -16,7 +16,26 @@ It's made for a Zoom meeting: one person (the Guide) opens the game and shares t
 3. **Each stop holds a topic.** If the room doesn't like it, "Not this one? Different topic" lets the room choose how to get another: Safe (pick from three), Curious (another at random), Risky or Chaos.
 4. **Share like any meeting.** Anyone who wants to share next on the same topic says "Lantern". If a topic isn't yours today, say "Pass". Passing always counts, and nothing anyone says is written down.
 
+A new journey opens with a one-minute intro (five slides) that explains all this to the room. **Guide ▾ > How to play** plays it again.
+
 Your progress is saved, so you can pick it back up next meeting.
+
+## The castle: the finale
+
+A journey is made to last a 30–45 minute meeting. The little clock at the top counts the minutes. At about 22 minutes, every fork offers **The Castle**, and its dungeon run ends the journey:
+
+1. **Portcullis:** every voice turns the winch and the gate rises.
+2. **Torches:** every voice lights a torch, and the wall's mural comes out of the dark.
+3. **Rune Door:** runes glow in order, and the room calls them back, 1 to 4.
+4. **Sleeping Dragon:** tiptoe past, one share at a time.
+5. **Scales:** a would-you-rather question. The room weighs in and the scales tip.
+6. **The Knight:** every voice weakens him until he turns into the treasure chest.
+
+Running late? The door offers a short run of three rooms, and any room can be skipped. Short on time? **Guide ▾ > Skip to the castle** (or Shift+C) takes the party straight there.
+
+## Run it from HostDeck
+
+In a meeting's HostDeck, pick **ACID QUEST** as the day's reading / activity, then **Open the game to share**. Share that window in Zoom. What the game is showing comes up in HostDeck, with its buttons, so you can run it from HostDeck in another window: pick the road the room called, count voices, skip to the castle or end the journey.
 
 ## Stops where everyone joins in
 
@@ -26,4 +45,4 @@ Your progress is saved, so you can pick it back up next meeting.
 - **Lighthouse:** when three people share on its topic, it lights and clears the fog for miles.
 - **Weather Vane:** everyone calls out the weather of their week. The one heard most sets the sky over the map for a few stops.
 
-> [!TIP] Keys for the Guide: 1–4 pick, Space taps a voice at the canyon, bridge or cliff, L lets someone else share, P passes, T takes the gentler road at a fork.
+> [!TIP] Keys for the Guide: 1–4 pick, Space taps a voice at the canyon, bridge, cliff or castle, L lets someone else share, P passes, T takes the gentler road at a fork, N skips a castle room, Shift+C skips to the castle.

@@ -16,7 +16,7 @@ export const CLIFF_ROWS = 8; // high ground, lip, five rows of rock face, the ro
 
 const WATER_FRAME_MS = 550; // the map's two-frame shimmer
 const WALK_FRAME_MS = 140;
-const WALK_SPEED = 30; // px per second at 1x
+export const WALK_SPEED = 30; // px per second at 1x
 const DROP_MS = 260;
 
 let sheetPromise = null;
@@ -31,10 +31,10 @@ export function sheets() {
   return sheetPromise;
 }
 
-const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // A drawing loop on one canvas: calls draw(ctx, t, art) every frame until stopped
-function loop(canvas, draw) {
+export function loop(canvas, draw) {
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
   let raf = null, stopped = false, art = null;
@@ -55,7 +55,7 @@ function loop(canvas, draw) {
   return stop;
 }
 
-function painter(ctx, { rpg, extra }) {
+export function painter(ctx, { rpg, extra }) {
   return {
     rpg(n, x, y) {
       ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
@@ -81,7 +81,7 @@ function painter(ctx, { rpg, extra }) {
 }
 
 // Moves a value toward a target at a steady speed; reports whether it is still moving
-function stepToward(state, target, dt, speed) {
+export function stepToward(state, target, dt, speed) {
   const d = target - state.pos;
   if (Math.abs(d) < 0.01) {
     state.pos = target;
@@ -91,7 +91,7 @@ function stepToward(state, target, dt, speed) {
   return true;
 }
 
-const walkFrame = (frames, t) => frames[Math.floor(t / WALK_FRAME_MS) % frames.length];
+export const walkFrame = (frames, t) => frames[Math.floor(t / WALK_FRAME_MS) % frames.length];
 
 export function bridgeScene(canvas, total) {
   let count = 0;

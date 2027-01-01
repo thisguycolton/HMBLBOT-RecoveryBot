@@ -5,14 +5,20 @@
 # The meeting timer runs from the meeting's start time, in the page (timer_* columns are unused).
 class HostingSession < ApplicationRecord
   ACTS = %w[goto complete uncomplete posted unposted activity clear_activity draw_topic drop_topic topic_show topic_timer
-            service milestone_add milestone_update milestone_remove milestone_move block clock_start clock_reset reset].freeze
+            service milestone_add milestone_update milestone_remove milestone_move block clock_start clock_reset reset quest].freeze
+  # What the hosts can send the ACID QUEST window from HostDeck (act "quest", data op): press one of
+  # the buttons it's showing (value: its place, name: its words), count a voice, send the journey
+  # to the castle, play the intro, or end the journey
+  QUEST_OPS = %w[click voice castle intro end].freeze
+  QUEST_COMMANDS = 20
   LOG_SIZE = 30
   # What fills the script's reading / activity spot: a chapter from the literature, one of the
   # host's own readings (a Reading: the page's copy comes along as a chat posting, POSTED_READING),
-  # today's page of a daily book, topics drawn from a Topicificator set, a speaker, a meditation, or anything
+  # today's page of a daily book, topics drawn from a Topicificator set, a speaker, a meditation, a game
+  # of ACID QUEST (the group adventure at /game/game, shared on screen), or anything
   ACTIVITY_KINDS = {
     "reading" => "Reading", "my_reading" => "Reading", "daily" => "Daily reading", "topics" => "Topicificator",
-    "speaker" => "Speaker", "meditation" => "Meditation", "other" => "Activity",
+    "speaker" => "Speaker", "meditation" => "Meditation", "acid_quest" => "ACID QUEST", "other" => "Activity",
   }.freeze
   # The key a my_reading activity's chat posting is kept under in `posted` (it isn't a HostChatPosting)
   POSTED_READING = "reading"
@@ -59,6 +65,7 @@ class HostingSession < ApplicationRecord
       # topics are drawn only into a Topicificator activity
       act = nil if act == "draw_topic" && (activity&.dig("kind") != "topics" || topic.nil?)
       act = nil if act.in?(%w[topic_show topic_timer]) && activity&.dig("kind") != "topics"
+      act = nil if act == "quest" && (activity&.dig("kind") != "acid_quest" || !data["op"].in?(QUEST_OPS))
       did = case act
             when "goto"
               self.section_index = [index.to_i, 0].max
@@ -123,6 +130,13 @@ class HostingSession < ApplicationRecord
               self.milestones = milestones.dup.tap { |l| l[i], l[j] = l[j], l[i] } if i && j.between?(0, milestones.size - 1)
               nil
             when "block" then block_act(data, label, user, now)
+            # A command for the ACID QUEST window, which picks it up the next time it asks (QuestLinksController)
+            when "quest"
+              commands = Array(activity["quest_commands"])
+              command = { "id" => (commands.last&.dig("id").to_i + 1), "op" => data["op"], "index" => data["value"].to_s.first(4).presence,
+                          "label" => data["name"].to_s.squish.first(80).presence, "at" => now.iso8601(3) }.compact
+              self.activity = activity.merge("quest_commands" => (commands + [command]).last(QUEST_COMMANDS))
+              { "castle" => "Sent ACID QUEST to the castle", "end" => "Ended the ACID QUEST journey" }[data["op"]]
             # A deck's clock (a meeting's runs from its start time): from when a host starts it
             when "clock_start"
               self.timer_started_at = now
@@ -272,6 +286,15 @@ class HostingSession < ApplicationRecord
   end
 
   def topicificator_connected?(now = Time.current) = !!topicificator_seen_at && topicificator_seen_at > now - WINDOW_AWAY
+
+  # What the ACID QUEST window (/game/game?live=CODE) said it's showing, when it last asked
+  # (GET /api/quest_links/:code): kept in the activity without a new version, so the hosts' next
+  # ping brings it along. Written in one statement so it can't undo a host's change.
+  def quest_window!(status, now = Time.current)
+    value = status.merge("at" => now.iso8601(3)).to_json
+    self.class.where(id: id).where("activity->>'kind' = 'acid_quest'")
+        .update_all(self.class.sanitize_sql_array(["activity = jsonb_set(activity, '{quest_window}', CAST(? AS jsonb))", value]))
+  end
 
   # What the live Topicificator window shows (GET /api/topicificator_links/:code): the topic on
   # screen (or the free share), its timer, and what's been drawn. `server_now` lets the window

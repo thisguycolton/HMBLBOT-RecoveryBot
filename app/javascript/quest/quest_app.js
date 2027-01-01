@@ -6,6 +6,10 @@ import JourneyLog from "./journey";
 import { RESOURCES, addResources } from "./resources";
 import TopicFlow from "./ui/topic_flow";
 import ForkPanel from "./ui/fork_panel";
+import DungeonRun from "./ui/dungeon_flow";
+import Tutorial from "./ui/tutorial";
+import LiveLink from "./live_link.js";
+import { castleCalling } from "./dungeon.js";
 import { renderSummary, copySummary } from "./ui/journey_summary";
 import sheetUrl from "./assets/classic_rpg.png";
 import extraUrl from "./assets/classic_rpg_extra.png";
@@ -61,6 +65,11 @@ export default class QuestApp {
 
     this.log = new JourneyLog((url, opts) => this.api(url, opts));
     this.fork = new ForkPanel(this.el.fork, { iconUrl, hex, onPick: (o) => this.headFor(o) });
+    this.tutorial = new Tutorial(this.el.hud, { onClose: () => setTimeout(() => this.showFork(), 300) });
+    // a click anywhere else closes the Guide menu
+    document.addEventListener("click", (e) => {
+      if (this.el.guideMenu && !this.el.guideMenu.hidden && !e.target.closest?.(".quest-guide")) this.closeGuideMenu();
+    });
     document.addEventListener("keydown", (e) => this.handleKey(e));
     // Leaving or backgrounding the page: send what hasn't been saved yet
     window.addEventListener("pagehide", () => this.saveOnExit());
@@ -70,9 +79,14 @@ export default class QuestApp {
       this.el.screenName.value = localStorage.getItem("questScreenName") || "";
     } catch {}
     this.show("login");
+
+    // Opened from HostDeck: the hosts can run it from their deck in another window
+    const live = new URLSearchParams(window.location.search).get("live");
+    if (live) this.live = new LiveLink(live, { status: () => this.remoteStatus(), run: (c) => this.remoteCommand(c) });
   }
 
   destroy() {
+    this.live?.stop();
     this.flow?.close();
     this.destroyGame();
   }
@@ -113,6 +127,7 @@ export default class QuestApp {
   }
 
   async openSessions() {
+    this.closeGuideMenu();
     await this.save(true).catch(() => {});
     this.destroyGame();
     this.show("sessions");
@@ -268,10 +283,17 @@ export default class QuestApp {
         if (this.el.modal.hidden && this.el.help.hidden) this.openHelp();
       },
     });
-    this.game.events.once("ready", () => setTimeout(() => this.showFork(), 800));
+    // a brand-new journey opens with the one-minute intro; the first fork comes after it
+    // (localStorage questIntro=off turns that off: the map tests do)
+    let introOff = false;
+    try { introOff = localStorage.getItem("questIntro") === "off"; } catch {}
+    const fresh = !this.state.history?.length && !this.state.intro_seen && !introOff;
+    this.game.events.once("ready", () => setTimeout(() => (fresh ? this.howToPlay() : this.showFork()), 800));
+    this.startClock();
   }
 
   destroyGame() {
+    clearInterval(this.clock);
     this.flow?.close();
     if (this.el.sky) this.el.sky.hidden = true;
     if (this.game) {
@@ -345,6 +367,7 @@ export default class QuestApp {
     const sky = this.state.weather && WEATHER.find((w) => w.key === this.state.weather.kind);
     this.el.items.replaceChildren(
       counter("icon_coin", "trail coins", `×${this.state.coins || 0}`),
+      counter("icon_time", "minutes on this journey (the castle calls at about 22)", `${this.minutes()}m`),
       ...RESOURCES.map((r) => counter(r.icon, r.name, String(this.state.resources?.[r.key] || 0), "quest-item quest-resource")),
       ...(sky ? [counter(sky.icon, `${sky.name} sky for ${this.state.weather.left} more stop${this.state.weather.left === 1 ? "" : "s"}`, sky.name, "quest-item quest-resource")] : []),
     );
@@ -442,15 +465,35 @@ export default class QuestApp {
 
   // ---------- the road forks ----------
 
+  // ---------- the one-minute intro and the Guide menu ----------
+
+  howToPlay() {
+    this.closeGuideMenu();
+    this.fork.hide();
+    this.state.intro_seen = true;
+    this.tutorial.show();
+  }
+
+  toggleGuideMenu() {
+    this.el.guideMenu.hidden = !this.el.guideMenu.hidden;
+  }
+
+  closeGuideMenu() {
+    if (this.el.guideMenu) this.el.guideMenu.hidden = true;
+  }
+
   showFork() {
-    if (!this.scene || this.scene.moving || !this.el.modal.hidden || !this.el.help.hidden || !this.el.summary.hidden) return;
+    if (!this.scene || this.scene.moving || !this.el.modal.hidden || !this.el.help.hidden || !this.el.summary.hidden || this.tutorial?.open) return;
     const options = this.scene.forkOptions();
+    // after about 22 minutes the castle road joins every fork, first in line
+    if (castleCalling(this.minutes(), this.state.dungeon)) options.unshift(this.scene.castleOption());
     this.fork.show(options);
     this.scene.overview(options);
   }
 
   headFor(option) {
     this.fork.hide();
+    if (option.castle) return this.skipToCastle();
     this.log.add("fork", { data: { options: this.fork.options.length } });
     const before = this.scene.state.current_position;
     this.scene.travelTo(option.x, option.y);
@@ -475,9 +518,74 @@ export default class QuestApp {
     });
   }
 
+  // ---------- the castle dungeon (the journey's finale) ----------
+
+  // Minutes of play on this journey (counted only while the game is open and showing)
+  minutes() {
+    return Math.floor((this.state?.play_seconds || 0) / 60);
+  }
+
+  startClock() {
+    clearInterval(this.clock);
+    let shown = this.minutes();
+    this.clock = setInterval(() => {
+      if (!this.game || document.visibilityState !== "visible") return;
+      this.state.play_seconds = (this.state.play_seconds || 0) + 5;
+      if (this.minutes() !== shown) {
+        shown = this.minutes();
+        this.updateHud();
+      }
+    }, 5000);
+  }
+
+  // The Guide's shortcut (the Castle button, or Shift+C): off to the nearest castle and its dungeon
+  skipToCastle() {
+    this.closeGuideMenu();
+    if (!this.scene || this.scene.moving || !this.el.modal.hidden) return;
+    this.fork.hide();
+    this.el.help.hidden = true;
+    this.scene.goToCastle((stop) => this.openStop(stop));
+  }
+
+  openDungeon(stop) {
+    if (this.scene) this.scene.locked = true;
+    this.el.modal.hidden = false;
+    this.flow?.close();
+    this.flow = new DungeonRun({
+      el: { head: this.el.modalBadge, icon: this.el.modalIcon, label: this.el.modalCategory, stage: this.el.cardStage },
+      iconUrl,
+      draw: (opts) => this.drawTopics(opts),
+      excludeIds: () => [...(this.state.used_topic_ids || [])],
+      usedTopic: (id) => (this.state.used_topic_ids ||= []).push(id),
+      log: (kind, fields) => this.logEntry(kind, fields),
+      minutes: () => this.minutes(),
+      progress: this.state.dungeon,
+      save: (run) => {
+        this.state.dungeon = { ...run, x: stop.x, y: stop.y };
+        this.save();
+      },
+      rollLegendary: () => {
+        const tool = makeTool(TOOL_TYPES[Math.floor(Math.random() * TOOL_TYPES.length)], { legendary: true });
+        return { tool, label: describeTool(tool) };
+      },
+      onFinish: ({ reward, end }) => {
+        this.closeCard();
+        this.scene?.giveItem(reward, `The castle's treasure: ${describeTool(reward)}!`);
+        this.state.coins = (this.state.coins || 0) + 3;
+        if (!stop.inPlace) this.scene?.completeStop(stop.x, stop.y, { topic: null, passed: false });
+        this.updateHud();
+        this.save();
+        if (end) setTimeout(() => this.endJourney(false), 600);
+        else setTimeout(() => this.showFork(), 700);
+      },
+    });
+    this.flow.open(stop);
+  }
+
   openStop(stop, onResolve = null) {
     this.fork.hide();
     if (stop.kind === "cannon") return this.openCannon(stop);
+    if (stop.kind === "castle" && !onResolve && !this.state.dungeon?.done) return this.openDungeon(stop);
     if (this.scene) this.scene.locked = true;
     this.el.modal.hidden = false;
     this.flow?.close();
@@ -795,8 +903,9 @@ export default class QuestApp {
 
   // ---------- quest complete ----------
 
-  async endJourney() {
-    if (!confirm("End this journey and see how far you came?")) return;
+  async endJourney(ask = true) {
+    this.closeGuideMenu();
+    if (ask !== false && !confirm("End this journey and see how far you came?")) return;
     this.fork.hide();
     await this.save(true);
     try {
@@ -865,7 +974,15 @@ export default class QuestApp {
 
   handleKey(e) {
     if (this.el.hud.hidden || e.target.closest?.("input, textarea")) return;
+    if (this.tutorial?.open) {
+      if (this.tutorial.handleKey(e)) e.preventDefault();
+      return;
+    }
     if (e.key === "Escape" && this.scene?.aiming) return this.cancelAim();
+    if (e.key === "C" && e.shiftKey && this.el.modal.hidden) {
+      this.skipToCastle();
+      return e.preventDefault();
+    }
     if (!this.el.modal.hidden && this.gateChoice && (e.key === "1" || e.key === "2")) {
       this.gateChoice(e.key === "1");
       return e.preventDefault();
@@ -874,6 +991,60 @@ export default class QuestApp {
       (!this.el.modal.hidden && this.flow?.handleKey(e)) ||
       (this.el.modal.hidden && this.el.help.hidden && this.fork.handleKey(e));
     if (handled) e.preventDefault();
+  }
+
+  // ---------- run from HostDeck (live_link.js) ----------
+
+  // The panel the room is looking at: the intro, a card, the journey's summary or a fork
+  remotePanel() {
+    if (this.el.hud.hidden) return null;
+    if (this.tutorial?.open) return { screen: "intro", el: this.tutorial.el };
+    if (!this.el.summary.hidden) return { screen: "summary", el: this.el.summary };
+    if (!this.el.modal.hidden) return { screen: "card", el: this.el.modal };
+    if (!this.el.fork.hidden) return { screen: "fork", el: this.el.fork };
+    return { screen: "map", el: null };
+  }
+
+  remoteButtons(panel) {
+    if (!panel?.el) return [];
+    return [...panel.el.querySelectorAll("button")].filter((b) => !b.disabled && b.offsetParent !== null && !b.closest("[hidden]"));
+  }
+
+  static buttonLabel(b) {
+    // (at most 60 letters, as the server keeps it)
+    return (b.getAttribute("aria-label") || b.innerText || b.title || "").replace(/\s+/g, " ").trim().slice(0, 60).trim();
+  }
+
+  remoteStatus() {
+    if (this.el.hud.hidden) return { screen: this.el.loginScreen.hidden ? "journeys" : "login" };
+    const panel = this.remotePanel();
+    const heading = panel.el?.querySelector("h1, h2, h3, .quest-fork-title, .quest-tile-count, .quest-card-category");
+    const title = panel.screen === "card" ? [this.el.modalCategory.textContent, heading?.textContent].filter(Boolean).join(" · ") : heading?.textContent;
+    return { screen: panel.screen, title: title || "", minutes: this.minutes(), buttons: this.remoteButtons(panel).map(QuestApp.buttonLabel) };
+  }
+
+  remoteCommand({ op, index, label }) {
+    if (this.el.hud.hidden) return;
+    const panel = this.remotePanel();
+    const buttons = this.remoteButtons(panel);
+    if (op === "click") {
+      // the button at that place, if it still says the same; otherwise the one that does
+      const at = buttons[Number(index)];
+      const b = at && QuestApp.buttonLabel(at) === label ? at : buttons.find((x) => QuestApp.buttonLabel(x) === label);
+      b?.click();
+    } else if (op === "voice") {
+      buttons.find((b) => b.title === "Space")?.click();
+    } else if (op === "castle") {
+      // from anywhere: the intro or a stop's card closes first (a stop left open can be visited again)
+      if (this.flow instanceof DungeonRun && !this.el.modal.hidden) return;
+      if (panel.screen === "intro") this.tutorial.close(false);
+      if (!this.el.modal.hidden) { this.closeCard(); this.save(); }
+      this.skipToCastle();
+    } else if (op === "intro") {
+      if (panel.screen !== "intro") this.howToPlay();
+    } else if (op === "end") {
+      this.endJourney(false);
+    }
   }
 
   // ---------- helpers ----------

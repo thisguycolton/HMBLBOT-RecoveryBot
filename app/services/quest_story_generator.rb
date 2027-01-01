@@ -118,12 +118,16 @@ class QuestStoryGenerator
   ENCOUNTER_NAMES = {
     "mystery" => "a mysterious shimmering stop", "merchant" => "a wandering merchant's cart", "campfire" => "a campfire",
     "ghost" => "a ghost by the road", "cannon" => "an old cannon", "memory" => "a humming Memory Stone",
-    "house" => "a village house", "well" => "a village well", "castle" => "a castle",
+    "house" => "a village house", "well" => "a village well", "castle" => "a castle", "dungeon" => "the castle dungeon",
     "echo" => "Echo Canyon", "bridge" => "a river with no bridge", "climb" => "a steep cliff", "lighthouse" => "a dark lighthouse on a cliff",
     "vane" => "an old weather vane",
   }.freeze
   WEATHER = { "sunny" => "sunny", "cloudy" => "cloudy", "rainy" => "rainy", "stormy" => "stormy", "foggy" => "foggy" }.freeze
   OBSTACLES = { "ford" => "a river (by boat)", "boulder" => "a boulder (with a pickaxe)", "log" => "a fallen tree (with an axe)", "climb" => "a cliff (by rope)" }.freeze
+  DUNGEON_ROOMS = {
+    "portcullis" => "the castle portcullis", "torches" => "the dark Torch Hall", "runes" => "the Rune Lock",
+    "dragon" => "a sleeping dragon", "scales" => "the Treasure Scales", "knight" => "the Shadow Knight",
+  }.freeze
   VOICE_CROSSINGS = {
     "ford" => "built a Bridge of Voices over a river, a plank for every voice",
     "climb" => "climbed a cliff together, a foothold for every voice",
@@ -157,6 +161,9 @@ class QuestStoryGenerator
     case e[:encounter]
     when "echo" then "everyone called a word into Echo Canyon"
     when "bridge" then e.dig(:data, "built") ? "built a bridge together, a plank for every voice" : "laid planks toward a bridge together"
+    when "dungeon"
+      room = DUNGEON_ROOMS[e.dig(:data, "room")]
+      room && (e.dig(:data, "built") ? "made it through #{room} together" : "slipped past #{room}")
     when "climb" then e.dig(:data, "built") ? "climbed a cliff together, a foothold for every voice" : "cut footholds up a cliff together"
     when "vane" then (w = WEATHER[e.dig(:data, "weather")]) && "called the weather together; the sky turned #{w}"
     end

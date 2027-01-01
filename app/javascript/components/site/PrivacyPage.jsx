@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react";
 // The privacy policy (/privacy, PrivacyController). Keep it true to the code: when a feature
 // starts collecting something new, or a cookie or outside service is added, change this page
 // (and UPDATED) in the same change.
-const UPDATED = "November 22, 2026";
+const UPDATED = "December 31, 2026";
 
 const SECTIONS = [
   ["short-version", "The short version"],
@@ -37,7 +37,7 @@ const STORAGE = [
   ["reading-text-size", "Text size you picked for meeting readings and service readings"],
   ["hosting-text-size", "Script text size in HostDeck"],
   ["hosting-share-size", "Text size of a service reading opened to share on screen"],
-  ["questScreenName, questChime", "Your screen name and sound setting in The Acid Quest"],
+  ["questScreenName, questChime, questIntro", "Your screen name, sound setting and whether the one-minute intro plays in The Acid Quest"],
   ["installNudge.dismissed", "That you closed the “Add RecoveryBot to your home screen” card"],
   ["hb-day-count-seen", "The day your day count last popped up, so a milestone celebration shows once that day"],
   ["hb-share-identity", "Whether you last shared on a reading as \u201CA member\u201D or under your name, so the next share starts the same way"],

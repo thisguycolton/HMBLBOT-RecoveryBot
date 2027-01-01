@@ -10,7 +10,7 @@ class JourneyStats
   COURAGE_ENCOUNTERS = %w[ghost mystery].freeze
   CONNECTION_MODES = %w[connection].freeze
   CONNECTION_ENCOUNTERS = %w[campfire house lighthouse].freeze
-  CONNECTION_ROUNDS = %w[echo bridge climb].freeze
+  CONNECTION_ROUNDS = %w[echo bridge climb dungeon].freeze
   HOPE_MODES = %w[looking_forward gratitude change].freeze
   HOPE_ROUNDS = %w[vane].freeze
 
@@ -71,7 +71,7 @@ class JourneyStats
         headline: e.topic && headline(e.topic),
         sharing_mode: e.sharing_mode_key,
         approach: e.approach,
-        data: e.data.slice("tiles", "cannon", "item", "uses", "legendary", "obstacle", "mode", "opened", "weather", "built"),
+        data: e.data.slice("tiles", "cannon", "item", "uses", "legendary", "obstacle", "mode", "opened", "weather", "built", "room"),
         at: e.created_at,
       }
     end
