@@ -216,19 +216,26 @@ export function buildSheet(rpg, look) {
       const lowest = Math.max(...hatArt.map(([row]) => row));
       const fit = HAT_FIT[hat] ?? { cut: 1 };
       let lift = 0, cut = fit.cut;
+      const under = new Map(); // a topper's lowest row in each of its columns
       if (fit.sit) {
-        const cols = new Set();
-        for (const [, line] of hatArt) for (let x = 0; x < 16; x++) if (line[x] !== ".") cols.add(x);
-        let hairTop = 0;
+        // rest on the hairline under the hat: the middle of each column's hair top, so one tuft
+        // (a mohawk, a bun, a ponytail) doesn't lift it; tufts above the hat's bottom tuck under
+        for (const [row, line] of hatArt) for (let x = 0; x < 16; x++) if (line[x] !== ".") under.set(x, Math.max(under.get(x) ?? row, row));
+        const cols = new Set(under.keys());
+        const tops = new Map();
         for (const at of hairAt) {
           const x = (at / 4) % canvas.width - x0, y = Math.floor(at / 4 / canvas.width);
-          if (cols.has(x)) hairTop = Math.min(hairTop, y - top);
+          if (cols.has(x)) tops.set(x, Math.min(tops.get(x) ?? 0, y - top));
         }
+        const line = [...cols].map((x) => tops.get(x) ?? 0).sort((p, q) => p - q);
+        const hairTop = line[Math.floor(line.length / 2)];
         lift = Math.max(0, Math.min(-hairTop, top + highest));
-        cut = lift < -hairTop ? lowest - lift : -Infinity;
+        cut = fit.float ? -Infinity : lowest - lift;
       }
       for (const at of hairAt) {
-        if (Math.floor(at / 4 / canvas.width) - top >= cut) continue;
+        const r = Math.floor(at / 4 / canvas.width) - top;
+        if (r >= cut) continue;
+        if (fit.sit) { const x = (at / 4) % canvas.width - x0; if (!under.has(x) || r >= under.get(x) - lift) continue; }
         for (let k = 0; k < 4; k++) px[at + k] = bare[at + k];
       }
       paint(hatArt, top - lift, x0, hatColors);
@@ -286,7 +293,7 @@ const HAT_FIT = {
   Cap: { cut: 2 }, Beanie: { cut: 2 }, "Bucket hat": { cut: 2 }, Beret: { cut: 2 }, "Top hat": { cut: 0 }, "Cowboy hat": { cut: 1 },
   "Wizard hat": { cut: 1 }, "Chef hat": { cut: 1 }, "Pirate hat": { cut: 1 }, "Straw hat": { cut: 2 }, "Hard hat": { cut: 2 },
   "Propeller cap": { cut: 2 }, "Santa hat": { cut: 2 }, "Viking helmet": { cut: 1 }, Bandana: { cut: 1 }, Earmuffs: { cut: 0 },
-  Crown: { sit: true }, Tiara: { sit: true }, "Party hat": { sit: true }, Halo: { sit: true }, Bow: { sit: true },
+  Crown: { sit: true }, Tiara: { sit: true }, "Party hat": { sit: true }, Halo: { sit: true, float: true }, Bow: { sit: true },
   "Flower crown": { sit: true }, "Cat ears": { sit: true }, Horns: { sit: true },
 };
 // caps and beanies worn as the extra (older looks) sit on top of big hair
