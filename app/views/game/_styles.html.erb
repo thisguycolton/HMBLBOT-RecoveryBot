@@ -1453,6 +1453,8 @@
         .quest-pic.quest-pic-face { width: 40px; height: 24px; margin: 12px 0; }
         .quest-creator-row[hidden] { display: none; }
         .quest-creator-pages { min-width: 0; }
+        /* room between the last row (ready-made looks wrap to two rows on a phone) and Back/Next */
+        .quest-creator ~ .quest-card-foot { padding-top: 16px; }
         /* the bug test room (ui/test_room.js) */
         .quest-testroom { position: fixed; inset: 0; z-index: 2000; overflow-y: auto; padding: 16px 12px 40px; background: rgba(10, 8, 20, .72); }
         .quest-testroom-card { box-sizing: border-box; width: min(600px, 100%); margin: 0 auto; padding: 14px; display: grid; gap: 10px; }
