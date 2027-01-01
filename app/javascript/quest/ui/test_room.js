@@ -18,6 +18,7 @@ import { randomLook } from "../look";
 // the field is drawn 3x on a phone-sized box and up to 12x7 tiles on a wide one
 const MAX_COLS = 12, MIN_COLS = 6, ROWS = 7;
 const SPEED = 48; // px per second
+const STEP_BACK = 16; // px between people in the party's line
 const PLANKS = 5; // voices a bridge, climb or counted room needs here
 
 // what each scene's buttons do: [label, (scene, ctx) => void]
@@ -47,6 +48,10 @@ export default class TestRoom {
     this.pos = { x: (MIN_COLS * TILE) / 2 - TILE / 2, y: 2 * TILE };
     this.dir = "down";
     this.flip = false;
+    this.trail = []; // where the traveler walked, newest first: the party follows it single file
+    // to begin with the line stands on a path that came in from the left, then up from below
+    for (let x = this.pos.x; x >= 0; x -= 2) this.trail.push({ x, y: this.pos.y });
+    for (let y = this.pos.y + 2; y <= this.pos.y + 60; y += 2) this.trail.push({ x: 0, y });
     this.el = h("div", { class: "quest-testroom", role: "dialog", "aria-label": "Test room" });
     (document.querySelector(".quest-root") || document.body).append(this.el);
     document.addEventListener("keydown", this.onKey, true);
@@ -113,6 +118,19 @@ export default class TestRoom {
     );
   }
 
+  // the spot d pixels back along the trail (the oldest spot if the trail is shorter)
+  along(d) {
+    let left = d;
+    for (let i = 1; i < this.trail.length; i++) {
+      const a = this.trail[i - 1], b = this.trail[i];
+      const seg = Math.hypot(b.x - a.x, b.y - a.y);
+      if (seg >= left) { const u = left / seg; return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, moved: true }; }
+      left -= seg;
+    }
+    const last = this.trail[this.trail.length - 1] || this.pos;
+    return { x: last.x, y: last.y, moved: false };
+  }
+
   // walking round the field: four directions, the same walk frames as the map
   walk(canvas) {
     let last = null, moving = false, since = 0;
@@ -143,14 +161,22 @@ export default class TestRoom {
       this.pos.y = Math.min(this.pos.y, (rows - 1) * TILE);
       const frames = F.walk[this.dir];
       const n = moving ? walkFrame(frames, t - since) : frames[1];
-      // the party trails behind, a step apart
+      // the party walks single file along the traveler's own footsteps, one a step behind another
+      const head = this.trail[0];
+      if (!head || Math.hypot(head.x - this.pos.x, head.y - this.pos.y) >= 1) this.trail.unshift({ x: this.pos.x, y: this.pos.y });
+      if (this.trail.length > 400) this.trail.length = 400;
+      const drawn = [];
       this.party.forEach((_, k) => {
-        const back = (k + 1) * 14;
-        const ox = this.dir === "side" ? (this.flip ? -back : back) : (k % 2 ? 6 : -6);
-        const oy = this.dir === "up" ? back : this.dir === "down" ? -back : 0;
-        p.sprite(frames[1], this.pos.x + ox, this.pos.y + oy, this.flip, k);
+        const at = this.along((k + 1) * STEP_BACK);
+        const ahead = this.along((k + 1) * STEP_BACK - 4);
+        const ddx = ahead.x - at.x, ddy = ahead.y - at.y;
+        const dir = Math.abs(ddx) + Math.abs(ddy) < 0.5 ? "down" : Math.abs(ddx) > Math.abs(ddy) ? "side" : ddy < 0 ? "up" : "down";
+        const f = F.walk[dir];
+        drawn.push([moving && at.moved ? walkFrame(f, t - since + (k + 1) * 90) : f[1], at.x, at.y, dir === "side" ? ddx > 0 : false, k]);
       });
-      p.sprite(n, this.pos.x, this.pos.y, this.flip);
+      drawn.push([n, this.pos.x, this.pos.y, this.flip, -1]);
+      // lower on the screen draws on top
+      drawn.sort((a, b) => a[2] - b[2]).forEach(([fr, x, y, flip, who]) => p.sprite(fr, x, y, flip, who));
     });
   }
 
