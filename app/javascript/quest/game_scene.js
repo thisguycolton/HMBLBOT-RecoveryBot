@@ -315,10 +315,14 @@ export default class GameScene extends Phaser.Scene {
     else this.fitLook(this.traveler, this.travelerKey);
   }
 
-  // Where party member i stands: on the road the traveler just came along, else gathered round
-  partySpot(i) {
+  // Where party member i stands: single file on the road the traveler just came along, one tile
+  // apart. Someone the line hasn't reached yet (f, already on the map) waits where they are and
+  // steps onto the road when the tile behind the one ahead of them frees up; with no road behind
+  // yet, the party gathers round the traveler.
+  partySpot(i, f) {
     const t = this.trail[i];
     if (t) return { x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2 - 3 };
+    if (f && this.trail.length) return { x: f.sprite.x, y: f.sprite.y };
     const ring = PARTY_RING[i % PARTY_RING.length];
     return { x: this.traveler.x + ring[0], y: this.traveler.y + ring[1] };
   }
@@ -348,7 +352,7 @@ export default class GameScene extends Phaser.Scene {
       f.i = i;
       const last = i === members.length - 1 && more > 0;
       f.label.setText([names ? m.nickname : null, last ? `+${more}` : null].filter(Boolean).join(" "));
-      if (!this.moving) this.placeFollower(f, this.partySpot(i));
+      if (!this.moving) this.placeFollower(f, this.partySpot(i, f));
     });
   }
 
@@ -361,7 +365,7 @@ export default class GameScene extends Phaser.Scene {
   // each party member steps into the spot ahead of it, in step with the traveler
   stepParty(duration) {
     for (const f of this.party.values()) {
-      const to = this.partySpot(f.i);
+      const to = this.partySpot(f.i, f);
       const dx = to.x - f.sprite.x, dy = to.y - f.sprite.y;
       if (Math.abs(dx) + Math.abs(dy) < 0.5) continue;
       const dir = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? "down" : "up") : "side";
