@@ -1506,6 +1506,10 @@
         @media (max-width: 640px) {
           .quest-window, .quest-input { box-sizing: border-box; }
           .quest-fork { width: auto; }
+          /* the buttons sit under the stats box, not on it, in one row down to 360 px */
+          .quest-hud-actions { top: 88px; gap: 4px; flex-wrap: nowrap; }
+          .quest-hud-actions .quest-btn { padding: 6px; }
+          .quest-toast { top: 142px; }
           .quest-panel { width: calc(100% - 20px); padding: 18px; }
         }
         @media (pointer: coarse) {
