@@ -1445,7 +1445,10 @@
           background: rgba(20, 16, 30, .45); border: 2px solid var(--q-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.25);
         }
         .quest-scroller-arrow:hover { background: rgba(20, 16, 30, .7); }
-        .quest-pic-chip { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 4px 2px; font-size: 11px; min-width: 52px; }
+        .quest-pic-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 3px 3px 2px; font-size: 11px; width: 74px; }
+        .quest-pic-chip span { display: block; width: 100%; line-height: 1.15; text-align: center; overflow-wrap: anywhere; min-height: 2.3em; }
+        /* rows of pictures: the label goes above so the slider runs the full width */
+        .quest-creator-row:has(.quest-scroller) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
         .quest-pic { width: 32px; height: 48px; display: block; image-rendering: pixelated; background: #6aa84f; }
         .quest-pic.quest-pic-face { width: 40px; height: 24px; margin: 12px 0; }
         .quest-creator-row[hidden] { display: none; }
