@@ -6,7 +6,7 @@ class QuestPartyMember < ApplicationRecord
   moderates_language :nickname
 
   # How many choices each part of a look has (app/javascript/quest/look.js keeps the same lists)
-  LOOK_PARTS = { "s" => 6, "h" => 9, "y" => 25, "o" => 10, "a" => 7 }.freeze
+  LOOK_PARTS = { "s" => 6, "h" => 9, "y" => 25, "o" => 10, "a" => 7, "e" => 8 }.freeze
   NICKNAME_MAX = 12
   AWAY = 2.minutes # a phone quiet this long drops out of the line on the map
   KEEP = 1.day

@@ -27,7 +27,12 @@ export const OUTFITS = [
   ["#854c30", "#5c3421"], ["#d271a0", "#93506f"], ["#30346d", "#21244b"], ["#757161", "#514e43"], ["#346524", "#244619"],
 ];
 export const ACCESSORIES = ["None", "Glasses", "Shades", "Headset", "Cap", "Beanie", "Flower"];
-export const LOOK_PARTS = { s: SKINS.length, h: HAIR_COLORS.length, y: HAIR_STYLES.length, o: OUTFITS.length, a: ACCESSORIES.length };
+// iris colors (the first is the sprite's own dark eyes)
+export const EYES = [
+  ["#23213d", "#23213d"], ["#7a4a2e", "#4e2e1c"], ["#a8823a", "#6e5224"], ["#3f9a4f", "#276334"],
+  ["#4a8be0", "#2d5ca0"], ["#8d92a6", "#5e6274"], ["#9a66d6", "#654196"], ["#d99a2b", "#9a6a18"],
+];
+export const LOOK_PARTS = { s: SKINS.length, h: HAIR_COLORS.length, y: HAIR_STYLES.length, o: OUTFITS.length, a: ACCESSORIES.length, e: EYES.length };
 
 // The traveler as the game has always drawn it (bald, no outfit color)
 export const DEFAULT_LOOK = { s: 0, h: 0, y: 0, o: 0, a: 0, plain: true };
@@ -53,7 +58,7 @@ export function randomLook(rand = Math.random) {
   return out;
 }
 
-export const lookKey = (look) => (!look || look.plain ? "plain" : `${look.s}-${look.h}-${look.y}-${look.o}-${look.a}`);
+export const lookKey = (look) => (!look || look.plain ? "plain" : `${look.s}-${look.h}-${look.y}-${look.o}-${look.a}-${look.e || 0}`);
 
 // the traveler's walk frames in the classic sheet, and where each lands in a look's sheet
 export const WALK_FRAMES = { down: [1, 2, 3, 2], side: [20, 21, 22, 21], up: [52, 53, 54, 53] };
@@ -61,7 +66,9 @@ export const SHEET_FRAMES = [1, 2, 3, 20, 21, 22, 52, 53, 54];
 export const sheetIndex = (n) => SHEET_FRAMES.indexOf(n);
 const DIR_OF = (n) => (n < 20 ? "down" : n < 52 ? "side" : "up");
 
-const SKIN = "241,194,143", SHADE = "209,127,107", INK = "#23213d";
+const SKIN = "241,194,143", SHADE = "209,127,107", INK = "#23213d", INK_RGB = "35,33,61";
+// where the eyes are, [x, row from the top of the head, shade]
+const EYE_PIXELS = { down: [[6, 7, 0], [6, 8, 1], [9, 7, 0], [9, 8, 1]], side: [[5, 6, 0], [5, 7, 1]] };
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 // Accessories as tiny pixel art over the head, rows counted from the top of the head; side frames
@@ -129,8 +136,15 @@ export function buildSheet(rpg, look) {
     }
     const colors = {
       k: hex(INK), W: hex("#f2f2f0"), D: hex("#57546f"), s: hex("#b9b5c3"), c: cloth[0], C: cloth[1], y: hex("#f3d040"), p: hex("#d271a0"),
-      g: hex("#cde8f4"), a: hex(INK), H: hair[0], S: hair[1], L: lighter(hair[0]),
+      g: hex("#cde8f4"), a: hex(INK), f: hex("#5d5a7c"), H: hair[0], S: hair[1], L: lighter(hair[0]),
     };
+    // eye color: the dark column of each eye (the row above stays as the lid)
+    const iris = EYES[look.e || 0].map(hex);
+    for (const [ex, ey, shade] of EYE_PIXELS[dir] || []) {
+      const at = ((top + ey) * canvas.width + x0 + ex) * 4;
+      if (`${px[at]},${px[at + 1]},${px[at + 2]}` !== INK_RGB) continue;
+      px[at] = iris[shade][0]; px[at + 1] = iris[shade][1]; px[at + 2] = iris[shade][2];
+    }
     paint(HAIR_ART[style]?.[dir], top, x0, colors);
     paint(ART[acc]?.[dir], top - (HATS.has(acc) ? HAT_LIFT[style] || 0 : 0), x0, colors);
   });

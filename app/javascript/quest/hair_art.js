@@ -1,6 +1,6 @@
 // Hair styles for ACID QUEST characters (look.js): pixel art over the traveler's head, one grid per
 // direction (side frames face left), rows counted from the top of the head; negative rows sit in the
-// sheet's headroom. k = outline ink, H = hair, S = its shade, L = its highlight.
+// sheet's headroom. k = outline ink, f = glasses frame, H = hair, S = its shade, L = its highlight.
 // The order is saved in looks (QuestPartyMember::LOOK_PARTS counts them): add new styles at the end.
 export const HAIR_STYLES = ["Bald", "Side part", "Long", "Buzz", "Fringe", "Spiky", "Shaggy", "Curly", "Afro", "Bob", "Wavy", "Ponytail", "Top bun", "Pigtails", "Mohawk", "Locs", "Space buns", "Side braid", "Ringlets", "Swoop", "Hime", "Center part", "Headwrap", "Waves", "Long spiky"];
 
@@ -131,9 +131,10 @@ export const HAIR_ART = {
 };
 
 export const ACCESSORY_ART = {
+  // thin round frames, pale lenses with a glint; the eye's color shows through
   Glasses: {
-    down: [[5, ".....kk..kk....."], [6, "...kkgakkagkk..."], [7, "....kggkkggk...."], [8, ".....kk..kk....."]],
-    side: [[4, "....kk.........."], [5, "...kgakkkkk....."], [6, "...kggk........."], [7, "....kk.........."]],
+    down: [[5, ".....ff..ff....."], [6, "...ffWgffWgff..."], [7, "....fg.ff.gf...."], [8, "....fg.ff.gf...."], [9, ".....ff..ff....."]],
+    side: [[4, ".....ff........."], [5, "....fWgffff....."], [6, "....f.gf........"], [7, "....f.gf........"], [8, ".....ff........."]],
   },
   Shades: {
     down: [[5, ".....kk..kk....."], [6, "...kkWkkkWkkk..."], [7, "....kkkkkkkk...."], [8, ".....kk..kk....."]],

@@ -2,7 +2,7 @@ import { h } from "./topic_flow";
 import { loop, painter, sheets, TILE } from "./tile_scenes";
 import { F } from "../world/tiles";
 import {
-  SKINS, HAIR_COLORS, HAIR_STYLES, OUTFITS, ACCESSORIES, PRESET_LOOKS, WALK_FRAMES,
+  SKINS, HAIR_COLORS, HAIR_STYLES, OUTFITS, ACCESSORIES, EYES, PRESET_LOOKS, WALK_FRAMES,
   buildSheet, lookKey, normalizeLook, randomLook, sheetIndex, HEAD,
 } from "../look";
 
@@ -105,6 +105,7 @@ export default class Creator {
           row("Skin", swatches("s", SKINS)),
           row("Hair", swatches("h", HAIR_COLORS)),
           row("Style", pictures("y", HAIR_STYLES)),
+          row("Eyes", swatches("e", EYES.map(([c, d], i) => (i === 0 ? ["#23213d", "#4a4668"] : [c, d])))),
           row("Outfit", swatches("o", OUTFITS)),
           row("Extra", pictures("a", ACCESSORIES)))),
       this.saveBox ? h("label", { class: "quest-check" }, this.saveBox, " Save this character to my account") : null,
