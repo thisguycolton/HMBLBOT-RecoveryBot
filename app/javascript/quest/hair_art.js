@@ -142,9 +142,9 @@ export const HAIR_ART = {
   },
   // shoulder-length and wavy, parted in the middle, full out the sides
   "Flow": {
-    down: [[-1, ".....kkkkkk....."], [0, "....kHHkLHHk...."], [1, "...kHHLkHLHHk..."], [2, "..kHHHLkHHLHHk.."], [3, ".kHHHHkSSkHHHHk."], [4, "kHHHSk....kSHHHk"], [5, "kHHHk......kHHHk"], [6, "kSHHk......kHHSk"], [7, "kSHHk......kHHSk"], [8, ".kSHk......kHSk."], [9, "kHHSk......kSHHk"], [10, "kSSk........kSSk"], [11, ".kk..........kk."]],
-    side: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kSHHHHHHHHHHHk."], [4, "..kSk...kHHHHHHk"], [5, ".........kHHHHSk"], [6, ".........kHHHSSk"], [7, ".........kHHHSk."], [8, "..........kHHSk."], [9, ".........kHHSSSk"], [10, "..........kSSk.."], [11, "...........kk..."]],
-    up: [[-1, ".....kkkkkk....."], [0, "....kHHHHHHk...."], [1, "...kHHLLHHHHk..."], [2, "..kHHLLHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, "kHHHHHHHHHHHHHHk"], [5, "kHHHHHHHHHHHHHHk"], [6, "kSHHHHHHHHHHHHSk"], [7, "kSHHHHHHHHHHHHSk"], [8, ".kSHHHHHHHHHHSk."], [9, "kHSSHHHHHHHHSSHk"], [10, "kSSk.kSSSSk.kSSk"], [11, ".kk...kkkk...kk."]],
+    down: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHLLHHHHHk..."], [2, "..kHLHHHHHHSHk.."], [3, ".kHHHk..kSSHHHk."], [4, "kHHSk.....kSHHHk"], [5, "kHHk.......kHHHk"], [6, "kSHk........kHHk"], [7, "kHSk........kHSk"], [8, "kHkSHk......kSHk"], [9, ".kHHSk.....kHSk."], [10, "..kkk......kkk.."]],
+    side: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kSHHHHHHHHHHHk."], [4, "..kSk...kHHHHHHk"], [5, ".........kHHHHSk"], [6, ".........kHHHSSk"], [7, ".........kHHHSk."], [8, "..........kHHSk."], [9, ".........kHSSk.."], [10, "..........kkk..."]],
+    up: [[-1, ".....kkkkkk....."], [0, "....kHHHHHHk...."], [1, "...kHHHHHLLHk..."], [2, "..kHSHHHHHHLHk.."], [3, ".kHHHHHHHHHHHHk."], [4, "kHHHHHHHHHHHHHHk"], [5, "kHHHHHHHHHHHHHHk"], [6, "kSHHHHHHHHHHHHSk"], [7, "kSHHHHHHHHHHHHSk"], [8, ".kSHHHHHHHHHHSkk"], [9, ".kSSHHHHHHHSHkHk"], [10, "..kkSSSSSSSSSk.."]],
   },
 };
 
