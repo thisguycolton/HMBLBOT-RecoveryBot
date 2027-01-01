@@ -81,7 +81,7 @@ const SCREEN_NAMES = { login: "Sign in in the game window", journeys: "Pick or s
 function AcidQuest({ center, live, activity, act, size }) {
   const [copied, setCopied] = useState(false);
   const href = `/game/game${center.link?.code ? `?live=${encodeURIComponent(center.link.code)}` : ""}`;
-  const open = () => window.open(href, "acid-quest", "popup,width=1280,height=800");
+  const open = () => window.open(href, "acid-quest", "popup,width=800,height=800");
   const copy = () => copyText(`${window.location.origin}${href}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   const win = activity.quest_window;
   const serverNow = live.server_now ? Date.parse(live.server_now) : Date.now();
