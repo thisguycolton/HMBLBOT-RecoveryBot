@@ -5,7 +5,7 @@ const __out = new URL("../../../tmp/quest-e2e/", import.meta.url).pathname;
 __mkdir(__out, { recursive: true });
 process.chdir(__out);
 import { chromium } from "playwright-core";
-const W = 1200, H = 800, BASE = "http://localhost:3000/game/game";
+const W = 1200, H = 800, BASE = "http://localhost:3000/game/game?camera=follow";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 const errors = [];

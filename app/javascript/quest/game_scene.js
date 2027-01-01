@@ -25,6 +25,8 @@ import {
 
 export const TILE = 16;
 export const STATE_VERSION = 3;
+// ?camera=follow: no zooming out at forks (the map tests tap tiles by screen position)
+const FOLLOW_ONLY = typeof location !== "undefined" && new URLSearchParams(location.search).get("camera") === "follow";
 
 const PLATE = { visited: 0x5d5a6e, mystery: 0xe8b33c, start: 0xf2e9c9, fog: 0x8d8a9e };
 // Fog lifts this far (tiles, in every direction) around every place the group has been
@@ -189,9 +191,7 @@ export default class GameScene extends Phaser.Scene {
 
   defaultZoom() {
     const { width, height } = this.scale;
-    // newer terrain spreads stops further apart, so it opens one step further out
-    const out = this.world?.terrain >= 2 ? 1 : 0;
-    return Phaser.Math.Clamp(Math.round(Math.min(width, height) / 190) - out, 2, 6);
+    return Phaser.Math.Clamp(Math.round(Math.min(width, height) / 190), 3, 6);
   }
 
   // ---------- art ----------
@@ -976,6 +976,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     this.moving = true;
+    this.closeUp(false); // back in from the fork's overview; the follow does the panning
     this.cameras.main.startFollow(this.traveler, true, 0.1, 0.1);
     this.walkStep(found.route, 0, () => {
       this.cameras.main.stopFollow();
@@ -1193,7 +1194,46 @@ export default class GameScene extends Phaser.Scene {
   // Whole-number zoom steps keep the pixel art crisp
   zoomBy(step) {
     const cam = this.cameras.main;
-    cam.setZoom(Phaser.Math.Clamp(Math.round(cam.zoom) + step, 2, 6));
+    this.overviewOn = false;
+    this.userZoom = Phaser.Math.Clamp(Math.round(cam.zoom) + step, 2, 6);
+    cam.setZoom(this.userZoom);
+  }
+
+  // The zoom the group walks at: the starting one, or whatever they last picked with + / -
+  playZoom() {
+    return this.userZoom ?? this.defaultZoom();
+  }
+
+  // At a fork: pull out (in whole steps, never below 2x, where the drawn map still fills the
+  // view) to fit the traveler and every road on offer, so the room sees where each one goes.
+  // Heading off zooms back in (closeUp). ?camera=follow keeps the close view (the map tests
+  // tap tiles by position).
+  overview(points) {
+    if (FOLLOW_ONLY || !points?.length || this.moving || !this.cameras?.main) return;
+    const cam = this.cameras.main;
+    let x0 = this.traveler.x, x1 = x0, y0 = this.traveler.y, y1 = y0;
+    for (const p of points) {
+      const px = p.x * TILE + TILE / 2, py = p.y * TILE + TILE / 2;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px);
+      y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    const pad = TILE * 3;
+    y1 += TILE * 3; // room for the fork panel along the bottom
+    const { width, height } = this.scale;
+    const fit = Math.min(width / (x1 - x0 + pad * 2), height / (y1 - y0 + pad * 2));
+    const zoom = Phaser.Math.Clamp(Math.floor(fit), 2, this.playZoom());
+    this.overviewOn = true;
+    cam.stopFollow();
+    cam.pan((x0 + x1) / 2, (y0 + y1) / 2, 650, "Sine.easeInOut", true);
+    if (zoom !== cam.zoom) cam.zoomTo(zoom, 650, "Sine.easeInOut", true);
+  }
+
+  closeUp(pan = true) {
+    if (!this.overviewOn) return;
+    this.overviewOn = false;
+    const cam = this.cameras.main;
+    if (pan) cam.pan(this.traveler.x, this.traveler.y, 450, "Sine.easeInOut", true);
+    if (cam.zoom !== this.playZoom()) cam.zoomTo(this.playZoom(), 450, "Sine.easeInOut", true);
   }
 
   setupInput() {

@@ -7,7 +7,7 @@ process.chdir(__out);
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 const seeds = JSON.parse(fs.readFileSync("seeds.json", "utf8"));
-const W = 1200, H = 800, BASE = "http://localhost:3000/game/game";
+const W = 1200, H = 800, BASE = "http://localhost:3000/game/game?camera=follow";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 const errors = [];
@@ -146,7 +146,7 @@ ok(await modalOpen(), "moved on with the merchant's item");
 await page.click('[data-quest-action="click->closeModal"]'); await settle();
 
 zoom = 4;
-await loadState(blocked, `${BASE}?help=friend`);
+await loadState(blocked, `${BASE}&help=friend`);
 await page.waitForSelector('[data-quest="help"]:not([hidden])', { timeout: 4000 }).catch(() => {});
 ok(/friend/i.test(await text("helpTitle")), `friend mode: "${await text("helpTitle")}"`);
 const buttons = await page.$$('[data-quest="helpOptions"] button');

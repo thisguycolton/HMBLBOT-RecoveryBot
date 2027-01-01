@@ -444,7 +444,9 @@ export default class QuestApp {
 
   showFork() {
     if (!this.scene || this.scene.moving || !this.el.modal.hidden || !this.el.help.hidden || !this.el.summary.hidden) return;
-    this.fork.show(this.scene.forkOptions());
+    const options = this.scene.forkOptions();
+    this.fork.show(options);
+    this.scene.overview(options);
   }
 
   headFor(option) {

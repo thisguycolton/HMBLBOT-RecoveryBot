@@ -61,7 +61,11 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
   `world/paths.js`; missing = 1, so older journeys keep their map): new journeys use 2, with
   tighter landforms (more cliffs) and more rivers, roads of 13–19 tiles, stops 6+ tiles apart,
   rivers and cliffs on the way more often left for a Bridge / Climb of Voices, towns searched
-  harder for flat ground, and the camera one zoom step further out. `TERRAIN=1` runs
+  harder for flat ground.
+  **Camera**: at every fork `GameScene#overview` pulls out (whole zoom steps, never below 2x) to
+  fit the traveler and every road on offer; walking zooms back in (`closeUp`) to the play zoom
+  (the start zoom or the last + / -). `?camera=follow` turns the overview off; the map tests
+  that tap tiles by screen position use it. `TERRAIN=1` runs
   `world_invariants` / `path_rules` on the old terrain.
 - **Art**: ClassicRPG sheet (`quest/assets/classic_rpg.png`) plus a generated supplement
   (`classic_rpg_extra.png/json`, tool/item icons in `quest/assets/icons/`) built by
