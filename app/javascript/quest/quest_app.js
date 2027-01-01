@@ -146,6 +146,14 @@ export default class QuestApp {
     }
   }
 
+  // Quit to the site's home page: the journey is saved and stays open, so it can be picked up
+  // again from Journeys (and the party's phones keep their place)
+  async quitToHome() {
+    this.closeGuideMenu();
+    await this.save(true).catch(() => {});
+    window.location.assign("/");
+  }
+
   async openSessions() {
     this.closeGuideMenu();
     await this.save(true).catch(() => {});

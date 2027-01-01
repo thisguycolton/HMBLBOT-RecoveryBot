@@ -25,6 +25,7 @@
           <input class="quest-input" type="text" data-quest="screenName" placeholder="Screen name"
             autocomplete="nickname" required>
           <button class="quest-btn quest-btn-block" type="submit">Begin</button>
+          <a class="quest-link quest-home-link" href="/">Back to the home page</a>
         </form>
 
         <div class="quest-panel quest-window" data-quest="sessionScreen" hidden>
@@ -37,6 +38,7 @@
             <h2>Which topics should the road draw from?</h2>
             <div class="quest-sessions" data-quest="topicSetList"></div>
           </div>
+          <a class="quest-link quest-home-link" href="/">Back to the home page</a>
         </div>
 
         <div class="quest-hud" data-quest="hud" hidden>
@@ -67,6 +69,7 @@
                 <button type="button" data-quest-action="click->skipToCastle">Skip to the castle <small class="quest-key">Shift+C</small></button>
                 <button type="button" data-quest-action="click->openSessions">Journeys</button>
                 <button type="button" data-quest-action="click->openTestRoom">Test room <small class="quest-key">Option+Shift+T</small></button>
+                <button type="button" data-quest-action="click->quitToHome">Quit to home <small>journey saved</small></button>
                 <button type="button" data-quest-action="click->endJourney">End journey</button>
               </div>
             </div>

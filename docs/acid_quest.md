@@ -312,6 +312,8 @@ Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj
   the character round a field in four directions, edit it or roll a random one, add a party of
   three, and play every card scene and dungeon room with buttons standing in for the voices.
   Touches no journey and nothing on the server.
+- **Quit to home**: Guide ▾ > Quit to home saves the journey (it stays open; pick it up again from
+  Journeys) and goes to the site's home page. The sign-in and journeys screens link home too.
 - **Phones and iPads** (touch screens, `pointer: coarse`, end of `_styles.html.erb`): every button
   is at least 44 px, keyboard hints (wrap them in `keyHint("Space")` from `ui/topic_flow.js`, or
   class `quest-key`) and the numbered choice badges hide, and panels fit a 390 px screen. The
