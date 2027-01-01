@@ -11,7 +11,7 @@ import Tutorial from "./ui/tutorial";
 import LiveLink from "./live_link.js";
 import Party, { inviteUrl } from "./party.js";
 import Creator from "./ui/creator.js";
-import { normalizeLook, buildSheet, sheetIndex, WALK_FRAMES } from "./look.js";
+import { normalizeLook, buildSheet, sheetIndex, WALK_FRAMES, HEAD } from "./look.js";
 import { PARTY_ON_MAP } from "./game_scene";
 import { setSceneLooks, sheets } from "./ui/tile_scenes";
 import QRCode from "qrcode";
@@ -424,8 +424,8 @@ export default class QuestApp {
     list.className = "quest-party-list";
     for (const m of party?.members || []) {
       const li = document.createElement("li");
-      const face = Object.assign(document.createElement("canvas"), { width: 16, height: 16 });
-      sheets().then(({ rpg }) => face.getContext("2d").drawImage(buildSheet(rpg, m.look), sheetIndex(WALK_FRAMES.down[1]) * 16, 0, 16, 16, 0, 0, 16, 16));
+      const face = Object.assign(document.createElement("canvas"), { width: 16, height: 16 + HEAD });
+      sheets().then(({ rpg }) => face.getContext("2d").drawImage(buildSheet(rpg, m.look), sheetIndex(WALK_FRAMES.down[1]) * 16, 0, 16, 16 + HEAD, 0, 0, 16, 16 + HEAD));
       li.append(face, Object.assign(document.createElement("span"), { textContent: m.nickname }), btn("Remove", "quest-link", () => party.remove(m.id)));
       list.append(li);
     }

@@ -1,5 +1,5 @@
 import { F, XF } from "../world/tiles";
-import { buildSheet, lookKey, sheetIndex } from "../look";
+import { buildSheet, lookKey, sheetIndex, HEAD } from "../look";
 import sheetUrl from "../assets/classic_rpg.png";
 import extraUrl from "../assets/classic_rpg_extra.png";
 
@@ -88,11 +88,12 @@ export function painter(ctx, { rpg, extra }) {
       const sheet = sheetFor(rpg, who < 0 ? sceneLooks.traveler : sceneLooks.party[who]);
       const src = sheet && sheetIndex(n) >= 0 ? sheet : rpg;
       const sx = src === rpg ? n * TILE : sheetIndex(n) * TILE;
-      if (!flip) return ctx.drawImage(src, sx, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
+      const head = src === rpg ? 0 : HEAD; // a look's frames have headroom for tall hair
+      if (!flip) return ctx.drawImage(src, sx, 0, TILE, TILE + head, Math.round(x), Math.round(y) - head, TILE, TILE + head);
       ctx.save();
-      ctx.translate(Math.round(x) + TILE, Math.round(y));
+      ctx.translate(Math.round(x) + TILE, Math.round(y) - head);
       ctx.scale(-1, 1);
-      ctx.drawImage(src, sx, 0, TILE, TILE, 0, 0, TILE, TILE);
+      ctx.drawImage(src, sx, 0, TILE, TILE + head, 0, 0, TILE, TILE + head);
       ctx.restore();
     },
     px(color, x, y, w = 1, h = 1) {

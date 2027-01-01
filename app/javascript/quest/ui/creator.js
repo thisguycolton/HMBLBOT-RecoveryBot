@@ -3,7 +3,7 @@ import { loop, painter, sheets, TILE } from "./tile_scenes";
 import { F } from "../world/tiles";
 import {
   SKINS, HAIR_COLORS, HAIR_STYLES, OUTFITS, ACCESSORIES, PRESET_LOOKS, WALK_FRAMES,
-  buildSheet, lookKey, normalizeLook, randomLook, sheetIndex,
+  buildSheet, lookKey, normalizeLook, randomLook, sheetIndex, HEAD,
 } from "../look";
 
 // The character creator: a little scene with the character walking round, and rows of choices
@@ -44,8 +44,8 @@ export default class Creator {
         // styles are shown bare-headed, so a cap or beanie doesn't hide the hair
         const look = { ...this.look, [part]: value, ...(part === "y" ? { a: 0 } : {}) };
         const ctx = c.getContext("2d");
-        ctx.clearRect(0, 0, TILE, TILE);
-        ctx.drawImage(buildSheet(rpg, look), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+        ctx.clearRect(0, 0, TILE, TILE + HEAD);
+        ctx.drawImage(buildSheet(rpg, look), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE + HEAD, 0, 0, TILE, TILE + HEAD);
       }
     });
   }
@@ -62,13 +62,13 @@ export default class Creator {
     const pictures = (part, names) =>
       h("div", { class: "quest-swatches" }, ...names.map((name, i) =>
         h("button", { type: "button", class: "quest-chip quest-pic-chip", "data-part": part, "data-value": String(i), title: name, onclick: () => this.set(part, i) },
-          h("canvas", { class: "quest-pic", width: TILE, height: TILE, "data-pic": part, "data-value": String(i), "aria-hidden": "true" }),
+          h("canvas", { class: "quest-pic", width: TILE, height: TILE + HEAD, "data-pic": part, "data-value": String(i), "aria-hidden": "true" }),
           h("span", {}, name))));
     const row = (label, control) => h("div", { class: "quest-creator-row" }, h("span", { class: "quest-creator-label" }, label), control);
 
     const presets = h("div", { class: "quest-swatches" }, ...PRESET_LOOKS.map((lk) => {
-      const c = h("canvas", { class: "quest-preset", width: TILE, height: TILE });
-      sheets().then(({ rpg }) => c.getContext("2d").drawImage(buildSheet(rpg, lk), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE, 0, 0, TILE, TILE));
+      const c = h("canvas", { class: "quest-preset", width: TILE, height: TILE + HEAD });
+      sheets().then(({ rpg }) => c.getContext("2d").drawImage(buildSheet(rpg, lk), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE + HEAD, 0, 0, TILE, TILE + HEAD));
       return h("button", { type: "button", class: "quest-preset-btn", "aria-label": "A ready-made look", onclick: () => { this.look = { ...lk }; this.refresh(); } }, c);
     }));
 
@@ -133,21 +133,23 @@ export function walkingPreview(canvas, getLook) {
     for (let c = 0; c < 4; c++) for (let r = 0; r < 2; r++) p.rpg(F.grass[(c + r * 2) % F.grass.length], c * TILE, r * TILE);
     const [dir, flip] = order[Math.floor(t / 1400) % 4];
     const n = WALK_FRAMES[dir][Math.floor(t / 150) % 4];
-    drawFrame(ctx, sheet, n, 1.5 * TILE, TILE / 2 - 2, flip);
+    drawFrame(ctx, sheet, n, 1.5 * TILE, TILE / 2 + 1, flip);
   });
 }
 
-// One walk frame (a classic-sheet frame number) of a look's sheet; side frames face left
+// One walk frame (a classic-sheet frame number) of a look's sheet, its 16x16 body at x, y (the
+// hair's headroom goes above); side frames face left
 export function drawFrame(ctx, sheet, n, x, y, flip = false) {
   const i = sheetIndex(n);
   if (i < 0) return;
+  const hh = TILE + HEAD;
   ctx.save();
   if (flip) {
-    ctx.translate(Math.round(x) + TILE, Math.round(y));
+    ctx.translate(Math.round(x) + TILE, Math.round(y) - HEAD);
     ctx.scale(-1, 1);
-    ctx.drawImage(sheet, i * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+    ctx.drawImage(sheet, i * TILE, 0, TILE, hh, 0, 0, TILE, hh);
   } else {
-    ctx.drawImage(sheet, i * TILE, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
+    ctx.drawImage(sheet, i * TILE, 0, TILE, hh, Math.round(x), Math.round(y) - HEAD, TILE, hh);
   }
   ctx.restore();
 }

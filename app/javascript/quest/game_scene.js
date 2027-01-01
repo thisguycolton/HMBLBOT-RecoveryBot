@@ -8,7 +8,7 @@ import {
 } from "./world/paths";
 import { F, X, XF, EXTRA_GID, WATER_PAIRS, SWAY_PAIRS, FOG_PAIRS, VILLAGER_WALK, VILLAGER_VARIANTS, STALL, waterFrame } from "./world/tiles";
 import { placeName } from "./world/names";
-import { buildSheet, lookKey, sheetIndex, SHEET_FRAMES, WALK_FRAMES } from "./look";
+import { buildSheet, lookKey, sheetIndex, SHEET_FRAMES, WALK_FRAMES, HEAD } from "./look";
 import { ENCOUNTERS, rollEncounterKind, SPACING_BY_KIND, OPEN_ROAD, GATED_KINDS, GATE_CHANCE, OPENING_KIND, LIGHTHOUSE_REACH } from "./encounters";
 import {
   TOOL_TYPES, TOOL_NAMES, TOOL_A, normalizeTools, usesLeft, canAfford, missingTool, useTool, addTool, makeTool, describeTool,
@@ -283,7 +283,7 @@ export default class GameScene extends Phaser.Scene {
     const key = `look-${lookKey(look)}`;
     if (!this.textures.exists(key)) {
       const tex = this.textures.addCanvas(key, buildSheet(this.textures.get("rpg").getSourceImage(), look));
-      SHEET_FRAMES.forEach((n, i) => tex.add(i, 0, i * TILE, 0, TILE, TILE));
+      SHEET_FRAMES.forEach((n, i) => tex.add(i, 0, i * TILE, 0, TILE, TILE + HEAD));
       for (const [dir, frames] of Object.entries(WALK_FRAMES)) {
         this.anims.create({ key: `${key}-${dir}`, frames: frames.map((n) => ({ key, frame: sheetIndex(n) })), frameRate: 8, repeat: -1 });
       }
@@ -301,11 +301,18 @@ export default class GameScene extends Phaser.Scene {
     if (key) sprite.setTexture(key, sheetIndex(2));
     else sprite.setTexture("rpg", 2);
     sprite.setFlipX(false);
+    this.fitLook(sprite, key);
+  }
+
+  // a look's frames have HEAD rows of headroom above the sprite: keep the body where it was
+  fitLook(sprite, key) {
+    sprite.setOrigin(0.5, key ? (TILE / 2 + HEAD) / (TILE + HEAD) : 0.5);
   }
 
   setTravelerLook(look) {
     this.travelerKey = this.ensureLook(look);
     if (!this.moving) this.idle(this.traveler, this.travelerKey);
+    else this.fitLook(this.traveler, this.travelerKey);
   }
 
   // Where party member i stands: on the road the traveler just came along, else gathered round

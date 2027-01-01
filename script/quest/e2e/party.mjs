@@ -59,9 +59,9 @@ async function phone(name, pickStyle) {
   return p;
 }
 console.log("two phones join");
-const p1 = await phone("Sam", "Headset");
+const p1 = await phone("Sam", "Top bun");
 await p1.screenshot({ path: "party-phone-joined.png" });
-const p2 = await phone("Riley", "Glasses");
+const p2 = await phone("Riley", "Afro");
 await guide.waitForTimeout(4500);
 const onMap = await guide.evaluate(() => window.questGame?.scene.getScene("GameScene")?.party?.length ?? -1);
 ok(onMap === 2 || onMap === -1, `two followers on the map (${onMap})`);

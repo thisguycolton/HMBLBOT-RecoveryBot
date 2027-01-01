@@ -1,3 +1,5 @@
+import { HAIR_STYLES, HAIR_ART, ACCESSORY_ART } from "./hair_art";
+
 // A character's look for ACID QUEST party play: the traveler's own 16x16 walk frames, recolored
 // (skin, hair, outfit) with an optional accessory drawn on in the sheet's palette, so every
 // character matches the map's pixel art and walks with the same animation. Nothing is drawn
@@ -5,17 +7,20 @@
 //
 // A look is { s: skin, h: hair color, y: hair style, o: outfit, a: accessory }, each an index into
 // the lists below (QuestPartyMember::LOOK_PARTS on the server keeps the same counts).
-// buildSheet(rpgImage, look) draws the nine walk frames into a 144x16 canvas in SHEET_FRAMES order.
+// buildSheet(rpgImage, look) draws the nine walk frames into a 144x20 canvas in SHEET_FRAMES order
+// (each frame 16 wide, with HEAD rows of headroom above the 16x16 sprite for tall hair).
 
 export const SKINS = [
   ["#f1c28f", "#d17f6b"], ["#f6d7b0", "#d9a07a"], ["#d69a4e", "#a8663a"],
   ["#c58c5c", "#8e5a3c"], ["#945848", "#6e3d33"], ["#5c3841", "#3f2530"],
 ];
 export const HAIR_COLORS = [
-  ["#23213d", "#141228"], ["#945848", "#5c3841"], ["#d17f6b", "#945848"], ["#f3d040", "#d69a4e"],
+  ["#433a5e", "#2b2742"], ["#945848", "#5c3841"], ["#d17f6b", "#945848"], ["#f3d040", "#d69a4e"],
   ["#f2f2f0", "#b9b5c3"], ["#b9b5c3", "#76747d"], ["#1f9983", "#22636b"], ["#8c3fbf", "#5a2a7f"], ["#d271a0", "#9c4a78"],
 ];
-export const HAIR_STYLES = ["Bald", "Short", "Long"];
+export { HAIR_STYLES };
+// rows of headroom above each frame, for tall hair (buns, mohawks, afros): frames are 16 x (16 + HEAD)
+export const HEAD = 4;
 // the map's category colors, each with a darker fold
 export const OUTFITS = [
   ["#d04648", "#8f2f31"], ["#597dce", "#3b558f"], ["#8c3fbf", "#5f2a82"], ["#d27d2c", "#925620"], ["#2c8c9c", "#1e606b"],
@@ -28,8 +33,8 @@ export const LOOK_PARTS = { s: SKINS.length, h: HAIR_COLORS.length, y: HAIR_STYL
 export const DEFAULT_LOOK = { s: 0, h: 0, y: 0, o: 0, a: 0, plain: true };
 // A few ready-made looks to pick in one tap
 export const PRESET_LOOKS = [
-  { s: 1, h: 3, y: 2, o: 1, a: 0 }, { s: 4, h: 0, y: 1, o: 0, a: 4 }, { s: 2, h: 1, y: 1, o: 9, a: 1 },
-  { s: 5, h: 0, y: 2, o: 6, a: 6 }, { s: 3, h: 6, y: 1, o: 7, a: 3 }, { s: 0, h: 4, y: 0, o: 8, a: 5 },
+  { s: 1, h: 3, y: 11, o: 1, a: 0 }, { s: 4, h: 0, y: 8, o: 0, a: 0 }, { s: 2, h: 1, y: 5, o: 9, a: 1 },
+  { s: 5, h: 0, y: 15, o: 6, a: 6 }, { s: 3, h: 6, y: 9, o: 7, a: 3 }, { s: 0, h: 2, y: 7, o: 8, a: 2 },
 ];
 
 export function normalizeLook(raw) {
@@ -48,7 +53,7 @@ export function randomLook(rand = Math.random) {
   return out;
 }
 
-export const lookKey = (look) => (!look || look.plain ? "plain" : `${look.s}${look.h}${look.y}${look.o}${look.a}`.padStart(5, "0"));
+export const lookKey = (look) => (!look || look.plain ? "plain" : `${look.s}-${look.h}-${look.y}-${look.o}-${look.a}`);
 
 // the traveler's walk frames in the classic sheet, and where each lands in a look's sheet
 export const WALK_FRAMES = { down: [1, 2, 3, 2], side: [20, 21, 22, 21], up: [52, 53, 54, 53] };
@@ -63,14 +68,7 @@ const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pa
 // face left (the game flips them for walking right). k = outline ink, W = white, D = dark grey,
 // s = light grey, c = the outfit color, C = its fold, y = yellow, p = pink.
 const ART = {
-  Glasses: {
-    down: [[6, "...kkkk.kkkk...."], [7, "...k..k.k..k...."], [8, "....kk...kk....."]],
-    side: [[5, "....kkkkkkk....."], [6, "....k..k........"], [7, "....k..k........"], [8, ".....kk........."]],
-  },
-  Shades: {
-    down: [[6, "..kkkkkkkkkkk..."], [7, "...kWkk.kWkk...."], [8, "....kk...kk....."]],
-    side: [[5, "....kkkkkkk....."], [6, "....kWkk........"], [7, ".....kk........."]],
-  },
+  ...ACCESSORY_ART,
   Headset: {
     down: [[0, "....DDDDDDDD...."], [5, ".DD..........DD."], [6, "DsD..........DsD"], [7, "DDD..........DDD"], [8, ".k............k."]],
     side: [[0, "....DDDDDDDD...."], [1, "...........D...."], [4, "..........DD...."], [5, ".........DsDD..."], [6, "..kkk....DDDD..."], [7, ".........DDD...."]],
@@ -97,34 +95,27 @@ const ART = {
 export function buildSheet(rpg, look) {
   const canvas = document.createElement("canvas");
   canvas.width = SHEET_FRAMES.length * 16;
-  canvas.height = 16;
+  canvas.height = 16 + HEAD;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.imageSmoothingEnabled = false;
-  SHEET_FRAMES.forEach((n, i) => ctx.drawImage(rpg, n * 16, 0, 16, 16, i * 16, 0, 16, 16));
+  SHEET_FRAMES.forEach((n, i) => ctx.drawImage(rpg, n * 16, 0, 16, 16, i * 16, HEAD, 16, 16));
   if (!look || look.plain) return canvas;
+  const H = canvas.height;
 
   const skin = SKINS[look.s].map(hex), hair = HAIR_COLORS[look.h].map(hex), cloth = OUTFITS[look.o].map(hex);
   const style = HAIR_STYLES[look.y], acc = ACCESSORIES[look.a];
-  const img = ctx.getImageData(0, 0, canvas.width, 16);
+  const img = ctx.getImageData(0, 0, canvas.width, H);
   const px = img.data;
   SHEET_FRAMES.forEach((n, i) => {
     const dir = DIR_OF(n);
     const x0 = i * 16;
     // the top of the head (walk frames bob up a row)
     let top = -1;
-    for (let y = 0; y < 16 && top < 0; y++) {
+    for (let y = 0; y < H && top < 0; y++) {
       for (let x = 0; x < 16; x++) if (px[(y * canvas.width + x0 + x) * 4 + 3]) { top = y; break; }
     }
     top = Math.max(top, 0);
-    const isHair = (x, y) => {
-      const r = y - top;
-      if (style === "Bald") return false;
-      if (dir === "up") return r <= (style === "Long" ? 10 : 8);
-      if (r <= 3) return true;
-      if (style !== "Long" || r > 9) return false;
-      return dir === "down" ? x <= 3 || x >= 12 : x >= 9;
-    };
-    for (let y = 0; y < 16; y++) {
+    for (let y = 0; y < H; y++) {
       for (let x = 0; x < 16; x++) {
         const at = (y * canvas.width + x0 + x) * 4;
         if (!px[at + 3]) continue;
@@ -132,16 +123,25 @@ export function buildSheet(rpg, look) {
         if (rgb !== SKIN && rgb !== SHADE) continue;
         const shade = rgb === SHADE ? 1 : 0;
         const r = y - top;
-        const color = isHair(x, y) ? hair[shade] : r >= 10 && r <= 14 ? cloth[shade] : skin[shade];
+        const color = r >= 10 && r <= 14 ? cloth[shade] : skin[shade];
         px[at] = color[0]; px[at + 1] = color[1]; px[at + 2] = color[2];
       }
     }
-    const art = ART[acc]?.[dir];
+    const colors = {
+      k: hex(INK), W: hex("#f2f2f0"), D: hex("#57546f"), s: hex("#b9b5c3"), c: cloth[0], C: cloth[1], y: hex("#f3d040"), p: hex("#d271a0"),
+      g: hex("#cde8f4"), a: hex(INK), H: hair[0], S: hair[1], L: lighter(hair[0]),
+    };
+    paint(HAIR_ART[style]?.[dir], top, x0, colors);
+    paint(ART[acc]?.[dir], top - (HATS.has(acc) ? HAT_LIFT[style] || 0 : 0), x0, colors);
+  });
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+
+  function paint(art, top, x0, colors) {
     if (!art) return;
-    const colors = { k: hex(INK), W: hex("#f2f2f0"), D: hex("#57546f"), s: hex("#b9b5c3"), c: cloth[0], C: cloth[1], y: hex("#f3d040"), p: hex("#d271a0") };
     for (const [row, line] of art) {
       const y = top + row;
-      if (y < 0 || y > 15) continue;
+      if (y < 0 || y >= H) continue;
       for (let x = 0; x < 16; x++) {
         const c = colors[line[x]];
         if (!c) continue;
@@ -149,7 +149,11 @@ export function buildSheet(rpg, look) {
         px[at] = c[0]; px[at + 1] = c[1]; px[at + 2] = c[2]; px[at + 3] = 255;
       }
     }
-  });
-  ctx.putImageData(img, 0, 0);
-  return canvas;
+  }
 }
+
+// caps and beanies sit on top of big hair
+const HATS = new Set(["Cap", "Beanie"]);
+const HAT_LIFT = { Afro: 4, Curly: 3, Spiky: 2, Shaggy: 1, "Side part": 1, Bob: 1, Long: 1, Wavy: 1, Locs: 1 };
+
+const lighter = (rgb) => rgb.map((v) => Math.min(255, Math.round(v + (255 - v) * 0.35)));
