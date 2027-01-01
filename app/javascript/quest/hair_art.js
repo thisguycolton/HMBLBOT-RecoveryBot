@@ -2,7 +2,7 @@
 // direction (side frames face left), rows counted from the top of the head; negative rows sit in the
 // sheet's headroom. k = outline ink, f = glasses frame, H = hair, S = its shade, L = its highlight.
 // The order is saved in looks (QuestPartyMember::LOOK_PARTS counts them): add new styles at the end.
-export const HAIR_STYLES = ["Bald", "Side part", "Long", "Buzz", "Fringe", "Spiky", "Shaggy", "Curly", "Afro", "Bob", "Wavy", "Ponytail", "Top bun", "Pigtails", "Mohawk", "Locs", "Space buns", "Side braid", "Ringlets", "Swoop", "Hime", "Center part", "Headwrap", "Waves", "Long spiky"];
+export const HAIR_STYLES = ["Bald", "Side part", "Long", "Buzz", "Fringe", "Spiky", "Shaggy", "Curly", "Afro", "Bob", "Wavy", "Ponytail", "Top bun", "Pigtails", "Mohawk", "Locs", "Space buns", "Side braid", "Ringlets", "Swoop", "Hime", "Center part", "Headwrap", "Waves", "Long spiky", "Braids & bangs", "Long bangs", "Flow"];
 
 export const HAIR_ART = {
   "Bald": {
@@ -127,6 +127,24 @@ export const HAIR_ART = {
     down: [[-3, "....k....k......"], [-2, "...kHk..kHk.k..."], [-1, "..kHHHkkHHHkHk.."], [0, ".kHHLHHHHLHHHk.."], [1, ".kHHLLHHHHHHHHk."], [2, "kHHHHHHHHHHHHHHk"], [3, ".kSHSHHSHHSHHSk."], [4, "kSHkSk.kSk.kSHSk"], [5, "kHSk........kSHk"], [6, ".kSHk......kHSk."], [7, "kHSk........kSHk"], [8, ".kk..........kk."]],
     side: [[-3, ".......k..k....."], [-2, "......kHkkHk...."], [-1, "...kkkHHHHHHk..."], [0, "..kHHLHHHHHHHkk."], [1, ".kHHLLHHHHHHHHHk"], [2, "kHHHHHHHHHHHHHk."], [3, ".kSHkSHHHHHSHHHk"], [4, "..kk.k..kSHSHSk."], [5, ".........kSHSHHk"], [6, "........kHSHSk.."], [7, ".........kSHHSk."], [8, "..........kSk..."], [9, "...........k...."]],
     up: [[-3, "....k....k......"], [-2, "...kHk..kHk.k..."], [-1, "..kHHHkkHHHkHk.."], [0, ".kHHHHHHHHHHHk.."], [1, ".kHHLLHHHHHHHHk."], [2, "kHHHLHHHHHHHHHHk"], [3, ".kSHHHHHHHHHHSk."], [4, "kSHHSHHHHSHHSHSk"], [5, "kHSHHSHHSHHSHSHk"], [6, ".kSHSHSHSHSHSHk."], [7, "kSHkSHkSHkSHkSHk"], [8, ".kk.kk.kk.kk.kk."]],
+  },
+  // a full fringe and two braids hanging down the sides, tied off at the ends
+  "Braids & bangs": {
+    down: [[0, "....kkkkkkkk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHLHHHHHk.."], [3, "..kHHHHHHHHHHk.."], [4, ".kHHHHHHHHHHHHk."], [5, "kkHSSSSSSSSSSHkk"], [6, "kHSk........kSHk"], [7, "kSHk........kHSk"], [8, "kHSk........kSHk"], [9, "kSHk........kHSk"], [10, "kHSk........kSHk"], [11, "kkkk........kkkk"], [12, ".kHk........kHk."], [13, "..k..........k.."]],
+    side: [[0, "....kkkkkkkk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHLHHHHHk.."], [3, "..kHHHHHHHHHHk.."], [4, ".kSSSSkHHHHHSk.."], [5, "..kk...kSHHHkkk."], [6, "..........kHSk.."], [7, "..........kSHk.."], [8, "..........kHSk.."], [9, "..........kSHk.."], [10, "..........kHSk.."], [11, "..........kkkk.."], [12, "...........kHk.."], [13, "............k..."]],
+    up: [[0, "....kkkkkkkk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHLHHHHHk.."], [3, "..kSHHHkHHHHSk.."], [4, "..kSHHHkHHHHSk.."], [5, "kkkSHHHkHHHHSkkk"], [6, "kHSkSHHkHHHSkSHk"], [7, "kSHkkSSkSSSkkHSk"], [8, "kHSk.kkkkkk.kSHk"], [9, "kSHk........kHSk"], [10, "kHSk........kSHk"], [11, "kkkk........kkkk"], [12, ".kHk........kHk."], [13, "..k..........k.."]],
+  },
+  // a full fringe over long straight hair
+  "Long bangs": {
+    down: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, ".kHHHHHHHHHHHHk."], [5, ".kHSSSSSSSSSSHk."], [6, ".kHHk......kHHk."], [7, ".kHHk......kHHk."], [8, ".kHSk......kSHk."], [9, ".kHSk......kSHk."], [10, ".kHSk......kSHk."], [11, ".kHSk......kSHk."], [12, ".kSSk......kSSk."], [13, "..kk........kk.."]],
+    side: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, ".kSSSSk.kHHHHHk."], [5, "..kkk....kHHHSk."], [6, ".........kHHHSk."], [7, ".........kHHHSk."], [8, ".........kHHSSk."], [9, ".........kHHSSk."], [10, ".........kHSSSk."], [11, ".........kHSSSk."], [12, ".........kSSSk.."], [13, "..........kkk..."]],
+    up: [[-1, ".....kkkkkk....."], [0, "....kHHHHHHk...."], [1, "...kHHLLHHHHk..."], [2, "..kHHLLHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, ".kHHHHHHHHHHHHk."], [5, ".kHHHHHHHHHHHHk."], [6, ".kHHHHHHHHHHHHk."], [7, ".kSHHHHHHHHHHSk."], [8, ".kSHHHHHHHHHHSk."], [9, ".kSHHHHHHHHHHSk."], [10, ".kSHHHHHHHHHHSk."], [11, ".kSHHHHHHHHHHSk."], [12, "..kSSSSSSSSSSk.."], [13, "...kkkkkkkkkk..."]],
+  },
+  // shoulder-length and wavy, parted in the middle, full out the sides
+  "Flow": {
+    down: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHLLHHHHHk..."], [2, "..kHLHHHHHHSHk.."], [3, ".kHHHk..kSSHHHk."], [4, "kHHSk.....kSHHHk"], [5, "kHHk.......kHHHk"], [6, "kSHk........kHHk"], [7, "kHSk........kHSk"], [8, "kHkSHk......kSHk"], [9, ".kHHSk.....kHSk."], [10, "..kkk......kkk.."]],
+    side: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kSHHHHHHHHHHHk."], [4, "..kSk...kHHHHHHk"], [5, ".........kHHHHSk"], [6, ".........kHHHSSk"], [7, ".........kHHHSk."], [8, "..........kHHSk."], [9, ".........kHSSk.."], [10, "..........kkk..."]],
+    up: [[-1, ".....kkkkkk....."], [0, "....kHHHHHHk...."], [1, "...kHHHHHLLHk..."], [2, "..kHSHHHHHHLHk.."], [3, ".kHHHHHHHHHHHHk."], [4, "kHHHHHHHHHHHHHHk"], [5, "kHHHHHHHHHHHHHHk"], [6, "kSHHHHHHHHHHHHSk"], [7, "kSHHHHHHHHHHHHSk"], [8, ".kSHHHHHHHHHHSkk"], [9, ".kSSHHHHHHHSHkHk"], [10, "..kkSSSSSSSSSk.."]],
   },
 };
 

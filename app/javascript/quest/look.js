@@ -61,6 +61,8 @@ export const DEFAULT_LOOK = { s: 0, h: 0, y: 0, o: 0, a: 0, plain: true };
 export const PRESET_LOOKS = [
   { s: 1, h: 3, y: 11, o: 1, a: 0 }, { s: 4, h: 0, y: 8, o: 0, a: 0 }, { s: 2, h: 1, y: 5, o: 9, a: 1 },
   { s: 5, h: 0, y: 15, o: 6, a: 6 }, { s: 3, h: 6, y: 9, o: 7, a: 3 }, { s: 0, h: 2, y: 7, o: 8, a: 2 },
+  // Long bangs with heart glasses (Meikayla's), and Flow with round glasses
+  { s: 1, h: 1, y: 26, o: 7, a: 11, w: 4, l: 1 }, { s: 1, h: 1, y: 27, o: 1, a: 1, w: 4, x: 1, l: 1 },
 ];
 
 export function normalizeLook(raw) {
