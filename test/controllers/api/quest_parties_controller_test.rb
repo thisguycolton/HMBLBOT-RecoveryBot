@@ -28,7 +28,7 @@ class Api::QuestPartiesControllerTest < ActionDispatch::IntegrationTest
     assert body["token"].present?
     assert_equal "Sam", body.dig("me", "nickname")
     member = QuestPartyMember.last
-    assert_equal({ "s" => 5, "h" => 0, "y" => 1, "o" => 4, "a" => 2, "e" => 0 }, member.look)
+    assert_equal({ "s" => 5, "h" => 0, "y" => 1, "o" => 4, "a" => 2, "e" => 0, "w" => 0, "x" => 0, "l" => 0, "i" => 0, "t" => 0, "u" => 0 }, member.look)
 
     party = guide(open: true, names: false)
     assert_equal ["Sam"], party["members"].map { |m| m["nickname"] }
@@ -84,7 +84,7 @@ class Api::QuestPartiesControllerTest < ActionDispatch::IntegrationTest
     user = users(:one)
     sign_in user
     join(save: true)
-    assert_equal({ "s" => 2, "h" => 3, "y" => 1, "o" => 4, "a" => 2, "e" => 0 }, user.reload.quest_look)
+    assert_equal({ "s" => 2, "h" => 3, "y" => 1, "o" => 4, "a" => 2, "e" => 0, "w" => 0, "x" => 0, "l" => 0, "i" => 0, "t" => 0, "u" => 0 }, user.reload.quest_look)
     get "/api/quest_look"
     assert_equal true, response.parsed_body["signed_in"]
 

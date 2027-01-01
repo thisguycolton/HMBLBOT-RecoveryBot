@@ -2,7 +2,8 @@ import { h } from "./topic_flow";
 import { loop, painter, sheets, TILE } from "./tile_scenes";
 import { F } from "../world/tiles";
 import {
-  SKINS, HAIR_COLORS, HAIR_STYLES, OUTFIT_NAMES, ACCESSORIES, EYES, PRESET_LOOKS, WALK_FRAMES,
+  SKINS, HAIR_COLORS, HAIR_STYLES, OUTFITS, OUTFIT_NAMES, ACCESSORIES, EYES, PRESET_LOOKS, WALK_FRAMES,
+  WEAR, EXTRA_COLORS, LENSES, LENS_NAMES, EYE_SHAPES, HAT_STYLES, isGlasses,
   buildSheet, lookKey, normalizeLook, randomLook, sheetIndex, HEAD,
 } from "../look";
 
@@ -13,6 +14,13 @@ import {
 // new Creator(el, { look, nickname, askName, signedIn, saveDefault, title, doneLabel, onDone, onCancel })
 //   onDone({ look, nickname, save })
 export const NICKNAME_MAX = 12;
+
+const COLOR_NAMES = ["Its own", "Black", "Silver", "White", "Gold", "Red", "Pink", "Blue", "Green", "Purple"];
+// swatches for the extra and hat colors (the first keeps each one's own colors)
+const EXTRA_SWATCHES = EXTRA_COLORS.map((c) => c || ["#f6f6f8", "#c8c4d2"]);
+const LENS_SWATCHES = LENSES.map((c) => (c === null ? ["#cde8f4", "#5d5a7c"] : c === "clear" ? ["#f6f6f8", "#dcdce4"] : [c, c]));
+// eye shapes are shown as a close-up of the face
+const FACE = { x: 3, y: HEAD + 5, w: 10, h: 6 };
 
 export default class Creator {
   constructor(el, opts = {}) {
@@ -40,6 +48,12 @@ export default class Creator {
     for (const b of this.el.querySelectorAll("[data-part]")) {
       b.setAttribute("aria-pressed", String(this.look[b.dataset.part] === Number(b.dataset.value)));
     }
+    // colors that only mean something once there is an extra, a hat or glasses
+    const acc = ACCESSORIES[this.look.a];
+    for (const [part, show] of [["x", this.look.a > 0], ["l", isGlasses(acc)], ["u", this.look.t > 0]]) {
+      const r = this.el.querySelector(`[data-row="${part}"]`);
+      if (r) r.hidden = !show;
+    }
     this.drawPics();
   }
 
@@ -51,10 +65,12 @@ export default class Creator {
       for (const c of pics) {
         const part = c.dataset.pic, value = Number(c.dataset.value);
         // styles are shown bare-headed, so a cap or beanie doesn't hide the hair
-        const look = { ...this.look, [part]: value, ...(part === "y" ? { a: 0 } : {}) };
+        const look = { ...this.look, [part]: value, ...(part === "y" ? { a: 0, t: 0 } : {}) };
         const ctx = c.getContext("2d");
-        ctx.clearRect(0, 0, TILE, TILE + HEAD);
-        ctx.drawImage(buildSheet(rpg, look), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE + HEAD, 0, 0, TILE, TILE + HEAD);
+        const sx = sheetIndex(WALK_FRAMES.down[1]) * TILE;
+        ctx.clearRect(0, 0, c.width, c.height);
+        if (part === "i") ctx.drawImage(buildSheet(rpg, { ...look, a: 0 }), sx + FACE.x, FACE.y, FACE.w, FACE.h, 0, 0, FACE.w, FACE.h);
+        else ctx.drawImage(buildSheet(rpg, look), sx, 0, TILE, TILE + HEAD, 0, 0, TILE, TILE + HEAD);
       }
     });
   }
@@ -65,19 +81,21 @@ export default class Creator {
     this.stopPreview?.();
     this.stopPreview = walkingPreview(preview, () => this.look);
 
-    const swatches = (part, colors) =>
+    const swatches = (part, colors, names) =>
       h("div", { class: "quest-swatches" }, ...colors.map(([c, d], i) =>
-        h("button", { type: "button", class: "quest-swatch", "data-part": part, "data-value": String(i), style: `--sw:${c};--sw2:${d}`, "aria-label": `${part} ${i + 1}`, onclick: () => this.set(part, i) })));
+        h("button", { type: "button", class: "quest-swatch", "data-part": part, "data-value": String(i), style: `--sw:${c};--sw2:${d}`, title: names?.[i] || "", "aria-label": names?.[i] || `${part} ${i + 1}`, onclick: () => this.set(part, i) })));
     // a row that scrolls sideways, with arrows
     const pictures = (part, names) => {
       const track = h("div", { class: "quest-scroller-track", role: "group" }, ...names.map((name, i) =>
         h("button", { type: "button", class: "quest-chip quest-pic-chip", "data-part": part, "data-value": String(i), title: name, onclick: () => this.set(part, i) },
-          h("canvas", { class: "quest-pic", width: TILE, height: TILE + HEAD, "data-pic": part, "data-value": String(i), "aria-hidden": "true" }),
+          part === "i"
+            ? h("canvas", { class: "quest-pic quest-pic-face", width: FACE.w, height: FACE.h, "data-pic": part, "data-value": String(i), "aria-hidden": "true" })
+            : h("canvas", { class: "quest-pic", width: TILE, height: TILE + HEAD, "data-pic": part, "data-value": String(i), "aria-hidden": "true" }),
           h("span", {}, name))));
       const arrow = (dir, label) => h("button", { type: "button", class: "quest-scroller-arrow", "aria-label": label, onclick: () => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: "smooth" }) }, dir < 0 ? "\u2039" : "\u203a");
       return h("div", { class: "quest-scroller" }, arrow(-1, "Scroll left"), track, arrow(1, "Scroll right"));
     };
-    const row = (label, control) => h("div", { class: "quest-creator-row" }, h("span", { class: "quest-creator-label" }, label), control);
+    const row = (label, control, part) => h("div", { class: "quest-creator-row", ...(part ? { "data-row": part } : {}) }, h("span", { class: "quest-creator-label" }, label), control);
 
     const presets = h("div", { class: "quest-swatches" }, ...PRESET_LOOKS.map((lk) => {
       const c = h("canvas", { class: "quest-preset", width: TILE, height: TILE + HEAD });
@@ -93,7 +111,7 @@ export default class Creator {
     this.error = error;
 
     requestAnimationFrame(() => this.showPicked());
-    this.el.replaceChildren(
+    this.el.replaceChildren(...[
       o.title ? h("p", { class: "quest-creator-title" }, o.title) : null,
       h("div", { class: "quest-creator" },
         h("div", { class: "quest-creator-side" },
@@ -106,14 +124,20 @@ export default class Creator {
           row("Hair", swatches("h", HAIR_COLORS)),
           row("Style", pictures("y", HAIR_STYLES)),
           row("Eyes", swatches("e", EYES.map(([c, d], i) => (i === 0 ? ["#23213d", "#4a4668"] : [c, d])))),
-          row("Outfit", pictures("o", OUTFIT_NAMES)),
-          row("Extra", pictures("a", ACCESSORIES)))),
+          row("Eye shape", pictures("i", EYE_SHAPES)),
+          row("Outfit", pictures("w", WEAR)),
+          row("Outfit color", swatches("o", OUTFITS, OUTFIT_NAMES)),
+          row("Hat", pictures("t", HAT_STYLES)),
+          row("Hat color", swatches("u", EXTRA_SWATCHES, COLOR_NAMES), "u"),
+          row("Extra", pictures("a", ACCESSORIES)),
+          row("Extra color", swatches("x", EXTRA_SWATCHES, COLOR_NAMES), "x"),
+          row("Lenses", swatches("l", LENS_SWATCHES, LENS_NAMES), "l"))),
       this.saveBox ? h("label", { class: "quest-check" }, this.saveBox, " Save this character to my account") : null,
       error,
       h("div", { class: "quest-card-foot" },
         o.onCancel ? h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.close(o.onCancel) }, "Cancel") : null,
         h("button", { type: "button", class: "quest-btn", "data-creator-done": "", onclick: () => this.done() }, o.doneLabel || "Done")),
-    );
+    ].filter(Boolean)); // (a null child would show as "null")
     this.refresh();
   }
 

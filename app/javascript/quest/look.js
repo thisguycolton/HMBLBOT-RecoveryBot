@@ -1,13 +1,15 @@
 import { HAIR_STYLES, HAIR_ART, ACCESSORY_ART } from "./hair_art";
+import { HAT_ART, HAT_DEFAULTS } from "./hat_art";
 
 // A character's look for ACID QUEST party play: the traveler's own 16x16 walk frames, recolored
 // (skin, hair, outfit) with an optional accessory drawn on in the sheet's palette, so every
 // character matches the map's pixel art and walks with the same animation. Nothing is drawn
 // freehand. The Guide's traveler and every party member use one of these.
 //
-// A look is { s: skin, h: hair color, y: hair style, o: outfit, a: accessory }, each an index into
+// A look is { s: skin, h: hair color, y: hair style, o: outfit color, a: extra, e: eye color,
+// w: outfit style, x: extra color, l: lenses, i: eye shape, t: hat, u: hat color }, each an index into
 // the lists below (QuestPartyMember::LOOK_PARTS on the server keeps the same counts).
-// buildSheet(rpgImage, look) draws the nine walk frames into a 144x20 canvas in SHEET_FRAMES order
+// buildSheet(rpgImage, look) draws the nine walk frames into a 144x24 canvas in SHEET_FRAMES order
 // (each frame 16 wide, with HEAD rows of headroom above the 16x16 sprite for tall hair).
 
 export const SKINS = [
@@ -20,7 +22,7 @@ export const HAIR_COLORS = [
 ];
 export { HAIR_STYLES };
 // rows of headroom above each frame, for tall hair (buns, mohawks, afros): frames are 16 x (16 + HEAD)
-export const HEAD = 4;
+export const HEAD = 8;
 // the map's category colors, each with a darker fold
 export const OUTFITS = [
   ["#d04648", "#8f2f31"], ["#597dce", "#3b558f"], ["#8c3fbf", "#5f2a82"], ["#d27d2c", "#925620"], ["#2c8c9c", "#1e606b"],
@@ -34,7 +36,24 @@ export const EYES = [
   ["#23213d", "#23213d"], ["#7a4a2e", "#4e2e1c"], ["#a8823a", "#6e5224"], ["#3f9a4f", "#276334"],
   ["#4a8be0", "#2d5ca0"], ["#8d92a6", "#5e6274"], ["#9a66d6", "#654196"], ["#d99a2b", "#9a6a18"],
 ];
-export const LOOK_PARTS = { s: SKINS.length, h: HAIR_COLORS.length, y: HAIR_STYLES.length, o: OUTFITS.length, a: ACCESSORIES.length, e: EYES.length };
+// what the outfit is (its color is o); saved by index, add new ones at the end
+export const WEAR = ["Tee", "Striped", "Two-tone", "Tank top", "Hoodie", "Jacket", "Vest", "Suit", "Overalls", "Puffer", "Kimono", "Scarf", "Dress", "Robe", "Cape"];
+// the extras' color: frames, caps, beanies, headsets, the flower (0 = each extra's own)
+export const EXTRA_COLORS = [
+  null, ["#23213d", "#141228"], ["#8d92a6", "#5e6274"], ["#f2f2f0", "#b9b5c3"], ["#e0b03a", "#a07a1c"], ["#c0394a", "#85222f"],
+  ["#e07ab0", "#a84f80"], ["#4a8be0", "#2d5ca0"], ["#3f9a4f", "#276334"], ["#9a66d6", "#654196"],
+];
+// glasses lenses (0 = the style's own; "clear": the eyes show through)
+export const LENSES = [null, "clear", "#f2a6c8", "#cde8f4", "#f0c060", "#23213d"];
+export const LENS_NAMES = ["Their own", "Clear", "Rose", "Sky", "Amber", "Dark"];
+// hats have their own row so they go with glasses; Cap and Beanie stay extras for old saved looks
+export const HAT_STYLES = ["None", "Cap", "Beanie", ...Object.keys(HAT_ART)];
+export const EYE_SHAPES = ["Classic", "Lashes", "Sleepy", "Dot", "Closed", "Wink"];
+export const LOOK_PARTS = {
+  s: SKINS.length, h: HAIR_COLORS.length, y: HAIR_STYLES.length, o: OUTFITS.length, a: ACCESSORIES.length, e: EYES.length,
+  w: WEAR.length, x: EXTRA_COLORS.length, l: LENSES.length, i: EYE_SHAPES.length, t: HAT_STYLES.length, u: EXTRA_COLORS.length,
+};
+export const isGlasses = (acc) => /glasses|Monocle|Shades/.test(acc || "");
 
 // The traveler as the game has always drawn it (bald, no outfit color)
 export const DEFAULT_LOOK = { s: 0, h: 0, y: 0, o: 0, a: 0, plain: true };
@@ -60,7 +79,7 @@ export function randomLook(rand = Math.random) {
   return out;
 }
 
-export const lookKey = (look) => (!look || look.plain ? "plain" : `${look.s}-${look.h}-${look.y}-${look.o}-${look.a}-${look.e || 0}`);
+export const lookKey = (look) => (!look || look.plain ? "plain" : ["s", "h", "y", "o", "a", "e", "w", "x", "l", "i", "t", "u"].map((k) => look[k] || 0).join("-"));
 
 // the traveler's walk frames in the classic sheet, and where each lands in a look's sheet
 export const WALK_FRAMES = { down: [1, 2, 3, 2], side: [20, 21, 22, 21], up: [52, 53, 54, 53] };
@@ -112,7 +131,31 @@ export function buildSheet(rpg, look) {
   const H = canvas.height;
 
   const skin = SKINS[look.s].map(hex), hair = HAIR_COLORS[look.h].map(hex), cloth = OUTFITS[look.o].map(hex);
-  const style = HAIR_STYLES[look.y], acc = ACCESSORIES[look.a];
+  const style = HAIR_STYLES[look.y], acc = ACCESSORIES[look.a], wear = WEAR[look.w || 0];
+  const accent = EXTRA_COLORS[look.x || 0]?.map(hex);
+  const lensPick = LENSES[look.l || 0];
+  const WHITE = hex("#f2f2f0"), LIGHT = hex("#b9b5c3"), NAVY = [hex("#30346d"), hex("#21244b")], GOLD = hex("#f3d040"), DARK = hex("#57546f");
+  // the outfit, pixel by pixel on the body (x, row from the top of the head); null = the outfit color
+  const arm = (x) => x <= 4 || x >= 11;
+  const mid = (x) => x >= 7 && x <= 8;
+  const pale = (shade) => (shade ? LIGHT : WHITE);
+  function wearColor(x, r, shade) {
+    switch (wear) {
+      case "Striped": return r === 10 || r === 12 ? pale(shade) : null;
+      case "Two-tone": return arm(x) ? pale(shade) : null;
+      case "Tank top": return arm(x) && r <= 12 ? skin[shade] : null;
+      case "Hoodie": return r === 12 && (x === 6 || x === 9) ? WHITE : r === 12 && !arm(x) ? cloth[1] : null;
+      case "Jacket": return mid(x) && r <= 12 ? WHITE : null;
+      case "Vest": return arm(x) || (mid(x) && r <= 11) ? pale(shade) : null;
+      case "Suit": return mid(x) && r === 10 ? WHITE : mid(x) && r <= 12 ? cloth[shade] : r <= 13 ? NAVY[shade] : null;
+      case "Overalls": return r === 10 && x !== 5 && x !== 10 ? WHITE : arm(x) && r <= 12 ? pale(shade) : null;
+      case "Puffer": return r === 11 ? cloth[1] : r === 10 || r === 12 ? lighter(cloth[0]) : null;
+      case "Kimono": return r === 10 && (x === 6 || x === 9) ? WHITE : r === 12 && !arm(x) ? DARK : null;
+      case "Robe": return mid(x) ? GOLD : null;
+      case "Cape": return r <= 12 ? (shade ? DARK : LIGHT) : null;
+      default: return null;
+    }
+  }
   const img = ctx.getImageData(0, 0, canvas.width, H);
   const px = img.data;
   SHEET_FRAMES.forEach((n, i) => {
@@ -132,7 +175,7 @@ export function buildSheet(rpg, look) {
         if (rgb !== SKIN && rgb !== SHADE) continue;
         const shade = rgb === SHADE ? 1 : 0;
         const r = y - top;
-        const color = r >= 10 && r <= 14 ? cloth[shade] : skin[shade];
+        const color = r >= 10 && r <= 14 ? wearColor(x, r, shade) || cloth[shade] : skin[shade];
         px[at] = color[0]; px[at + 1] = color[1]; px[at + 2] = color[2];
       }
     }
@@ -147,13 +190,34 @@ export function buildSheet(rpg, look) {
       if (`${px[at]},${px[at + 1]},${px[at + 2]}` !== INK_RGB) continue;
       px[at] = iris[shade][0]; px[at + 1] = iris[shade][1]; px[at + 2] = iris[shade][2];
     }
+    // eye shape, then what goes over the body, the hair, and the extra
+    paint(EYE_ART[EYE_SHAPES[look.i || 0]]?.[dir], top, x0, { ...colors, I: iris[0], i: iris[1], K: skin[0] });
+    paint(WEAR_ART[wear]?.[dir], top, x0, colors, WEAR_BEHIND.has(wear) && dir !== "up");
     paint(HAIR_ART[style]?.[dir], top, x0, colors);
-    paint(ART[acc]?.[dir], top - (HATS.has(acc) ? HAT_LIFT[style] || 0 : 0), x0, colors);
+    const g = GLASSES_DEFAULTS[acc];
+    const extra = g
+      ? { ...colors, F: accent?.[0] || hex(g[0]), G: lensPick === "clear" ? null : lensPick ? hex(lensPick) : g[1] && hex(g[1]) }
+      : accent ? { ...colors, c: accent[0], C: accent[1], D: accent[1], s: accent[0], p: accent[0] } : colors;
+    paint(ART[acc]?.[dir], top - (HATS.has(acc) ? HAT_LIFT[style] || 0 : 0), x0, extra);
+    // the hat, lifted over big hair but kept inside the headroom
+    const hat = HAT_STYLES[look.t || 0];
+    const hatArt = ART[hat]?.[dir] || HAT_ART[hat]?.[dir] || HAT_ART[hat]?.down;
+    if (hatArt) {
+      const own = HAT_DEFAULTS[hat]?.map(hex);
+      const hc = EXTRA_COLORS[look.u || 0]?.map(hex) || own || (ART[hat] ? cloth : null);
+      const hatColors = { ...colors, e: hex("#3f9a4f"), b: hex("#4a8be0") };
+      if (hc) Object.assign(hatColors, { c: hc[0], C: hc[1], l: lighter(hc[0]), D: hc[1], s: ART[hat] ? hc[0] : colors.s });
+      else hatColors.l = lighter(colors.c);
+      const highest = Math.min(...hatArt.map(([row]) => row));
+      const lift = Math.max(0, Math.min(HAT_LIFT[style] || 0, top + highest));
+      paint(hatArt, top - lift, x0, hatColors);
+    }
   });
   ctx.putImageData(img, 0, 0);
   return canvas;
 
-  function paint(art, top, x0, colors) {
+  // behind: only where nothing is drawn yet (a cape behind the body)
+  function paint(art, top, x0, colors, behind = false) {
     if (!art) return;
     for (const [row, line] of art) {
       const y = top + row;
@@ -162,11 +226,36 @@ export function buildSheet(rpg, look) {
         const c = colors[line[x]];
         if (!c) continue;
         const at = (y * canvas.width + x0 + x) * 4;
+        if (behind && px[at + 3]) continue;
         px[at] = c[0]; px[at + 1] = c[1]; px[at + 2] = c[2]; px[at + 3] = 255;
       }
     }
   }
 }
+
+// each glasses style's own frame and lens colors
+const GLASSES_DEFAULTS = {
+  "Round glasses": ["#5d5a7c", "#cde8f4"], "Square glasses": ["#23213d", "#cde8f4"], "Cat-eye glasses": ["#c0394a", "#cde8f4"],
+  "Browline glasses": ["#23213d", "#cde8f4"], Monocle: ["#f3d040", "#cde8f4"], "Heart glasses": ["#c0394a", "#d271a0"], Shades: ["#23213d", null],
+};
+
+// eye shapes over the eyes (the left eye is cols 5-6, the right 9-10); I/i = iris, K = skin
+const EYE_ART = {
+  "Lashes": { down: [[6, "....kkk..kkk...."]], side: [[5, "....kkk........."]] },
+  "Sleepy": { down: [[6, ".....KK..KK....."], [7, ".....kk..kk....."], [8, ".....WI..IW....."]], side: [[5, ".....KK........."], [6, ".....kk........."], [7, ".....IW........."]] },
+  "Dot": { down: [[6, ".....KK..KK....."], [7, ".....Kk..kK....."], [8, ".....Kk..kK....."]], side: [[5, ".....KK........."], [6, ".....kK........."], [7, ".....kK........."]] },
+  "Closed": { down: [[6, ".....KK..KK....."], [7, ".....kk..kk....."], [8, ".....KK..KK....."]], side: [[5, ".....KK........."], [6, ".....kk........."], [7, ".....KK........."]] },
+  "Wink": { down: [[6, ".........KK....."], [7, ".........kk....."], [8, ".........KK....."]] },
+};
+
+// outfits that add shapes: skirts, a scarf, a cape (drawn behind the body; over the back from behind)
+const WEAR_ART = {
+  "Dress": { down: [[12, "...kcccccccck..."], [13, "..kcccccccccck.."], [14, "..kCCCCCCCCCCk.."], [15, "...kkkkkkkkkk..."]], side: [[12, "....kcccccck...."], [13, "...kcccccccck..."], [14, "...kCCCCCCCCk..."], [15, "....kkkkkkkk...."]], up: [[12, "...kcccccccck..."], [13, "..kcccccccccck.."], [14, "..kCCCCCCCCCCk.."], [15, "...kkkkkkkkkk..."]] },
+  "Robe": { down: [[12, "...kccccyycck..."], [13, "..kcccccyyccck.."], [14, "..kCCCCyyCCCCk.."], [15, "...kkkkkkkkkk..."]], side: [[12, "....kcccccck...."], [13, "...kcccccccck..."], [14, "...kCCCyyCCCk..."], [15, "....kkkkkkkk...."]], up: [[12, "...kcccccccck..."], [13, "..kcccccccccck.."], [14, "..kCCCCyyCCCCk.."], [15, "...kkkkkkkkkk..."]] },
+  "Scarf": { down: [[10, "...kWsWsWsWsk..."], [11, "..........kWk..."], [12, "..........ksk..."]], side: [[10, "....kWsWsWk....."], [11, ".........kWk...."], [12, ".........ksk...."]], up: [[10, "...kWsWsWsWsk..."], [11, "......kWk......."]] },
+  "Cape": { down: [[10, "kcccccccccccccck"], [11, "kcccccccccccccck"], [12, "kCccccccccccccCk"], [13, ".kCCCCCCCCCCCCk."], [14, "..kkkkkkkkkkkk.."]], side: [[10, "........kccck..."], [11, "........kcccck.."], [12, "........kccccck."], [13, "........kCCCCCk."], [14, "........kkkkkk.."]], up: [[10, "...kccyyyycck..."], [11, "..kcccccccccck.."], [12, "..kcccccccccck.."], [13, "..kCCCCCCCCCCk.."], [14, "...kkkkkkkkkk..."]] },
+};
+const WEAR_BEHIND = new Set(["Cape"]);
 
 // caps and beanies sit on top of big hair
 const HATS = new Set(["Cap", "Beanie"]);

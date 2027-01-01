@@ -1446,9 +1446,11 @@
         }
         .quest-scroller-arrow:hover { background: rgba(20, 16, 30, .7); }
         .quest-pic-chip { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 4px 2px; font-size: 11px; min-width: 52px; }
-        .quest-pic { width: 32px; height: 40px; display: block; image-rendering: pixelated; background: #6aa84f; }
+        .quest-pic { width: 32px; height: 48px; display: block; image-rendering: pixelated; background: #6aa84f; }
+        .quest-pic.quest-pic-face { width: 40px; height: 24px; margin: 12px 0; }
+        .quest-creator-row[hidden] { display: none; }
         .quest-preset-btn { padding: 2px; cursor: pointer; background: #6aa84f; border: 2px solid var(--q-ink); }
-        .quest-preset { width: 32px; height: 40px; display: block; image-rendering: pixelated; }
+        .quest-preset { width: 32px; height: 48px; display: block; image-rendering: pixelated; }
         .quest-check { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--q-muted); }
         .quest-error-text { min-height: 1em; margin: 6px 0 0; color: var(--q-danger); font-size: 14px; }
         .quest-error-text:empty { display: none; }
@@ -1462,7 +1464,7 @@
         .quest-votes { margin-left: auto; padding: 1px 6px; font-family: "Silkscreen", monospace; font-size: 11px; color: var(--q-ink); background: var(--q-accent); white-space: nowrap; }
         .quest-party-list { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; max-height: 220px; overflow: auto; }
         .quest-party-list li { display: flex; gap: 8px; align-items: center; }
-        .quest-party-list canvas { width: 32px; height: 40px; image-rendering: pixelated; }
+        .quest-party-list canvas { width: 32px; height: 48px; image-rendering: pixelated; }
         .quest-party-list .quest-link { margin-left: auto; }
         .quest-tut-join { position: absolute; top: 14px; right: 14px; display: flex; gap: 10px; align-items: center; padding: 8px; background: rgba(20, 16, 30, .7); box-shadow: 0 0 0 3px var(--q-ink); }
         .quest-tut-join .quest-qr { width: 96px; height: 96px; }
