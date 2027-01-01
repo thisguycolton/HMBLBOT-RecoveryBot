@@ -193,7 +193,9 @@ export function buildSheet(rpg, look) {
     // eye shape, then what goes over the body, the hair, and the extra
     paint(EYE_ART[EYE_SHAPES[look.i || 0]]?.[dir], top, x0, { ...colors, I: iris[0], i: iris[1], K: skin[0] });
     paint(WEAR_ART[wear]?.[dir], top, x0, colors, WEAR_BEHIND.has(wear) && dir !== "up");
-    paint(HAIR_ART[style]?.[dir], top, x0, colors);
+    const bare = px.slice(); // the frame before the hair, to take hair away under a hat
+    const hairAt = [];
+    paint(HAIR_ART[style]?.[dir], top, x0, colors, false, hairAt);
     const g = GLASSES_DEFAULTS[acc];
     const extra = g
       ? { ...colors, F: accent?.[0] || hex(g[0]), G: lensPick === "clear" ? null : lensPick ? hex(lensPick) : g[1] && hex(g[1]) }
@@ -208,8 +210,27 @@ export function buildSheet(rpg, look) {
       const hatColors = { ...colors, e: hex("#3f9a4f"), b: hex("#4a8be0") };
       if (hc) Object.assign(hatColors, { c: hc[0], C: hc[1], l: lighter(hc[0]), D: hc[1], s: ART[hat] ? hc[0] : colors.s });
       else hatColors.l = lighter(colors.c);
+      // brimmed hats tuck the hair under them (hair above the brim goes); small toppers like a
+      // crown sit on top of the hair, and only cut it if the headroom runs out
       const highest = Math.min(...hatArt.map(([row]) => row));
-      const lift = Math.max(0, Math.min(HAT_LIFT[style] || 0, top + highest));
+      const lowest = Math.max(...hatArt.map(([row]) => row));
+      const fit = HAT_FIT[hat] ?? { cut: 1 };
+      let lift = 0, cut = fit.cut;
+      if (fit.sit) {
+        const cols = new Set();
+        for (const [, line] of hatArt) for (let x = 0; x < 16; x++) if (line[x] !== ".") cols.add(x);
+        let hairTop = 0;
+        for (const at of hairAt) {
+          const x = (at / 4) % canvas.width - x0, y = Math.floor(at / 4 / canvas.width);
+          if (cols.has(x)) hairTop = Math.min(hairTop, y - top);
+        }
+        lift = Math.max(0, Math.min(-hairTop, top + highest));
+        cut = lift < -hairTop ? lowest - lift : -Infinity;
+      }
+      for (const at of hairAt) {
+        if (Math.floor(at / 4 / canvas.width) - top >= cut) continue;
+        for (let k = 0; k < 4; k++) px[at + k] = bare[at + k];
+      }
       paint(hatArt, top - lift, x0, hatColors);
     }
   });
@@ -217,7 +238,8 @@ export function buildSheet(rpg, look) {
   return canvas;
 
   // behind: only where nothing is drawn yet (a cape behind the body)
-  function paint(art, top, x0, colors, behind = false) {
+  // marks: collects where it drew (the hair, so a hat can take it away)
+  function paint(art, top, x0, colors, behind = false, marks = null) {
     if (!art) return;
     for (const [row, line] of art) {
       const y = top + row;
@@ -228,6 +250,7 @@ export function buildSheet(rpg, look) {
         const at = (y * canvas.width + x0 + x) * 4;
         if (behind && px[at + 3]) continue;
         px[at] = c[0]; px[at + 1] = c[1]; px[at + 2] = c[2]; px[at + 3] = 255;
+        marks?.push(at);
       }
     }
   }
@@ -257,7 +280,16 @@ const WEAR_ART = {
 };
 const WEAR_BEHIND = new Set(["Cape"]);
 
-// caps and beanies sit on top of big hair
+// how each hat meets the hair: cut = hair above this row (from the top of the head) goes under
+// the hat; sit = the hat sits on top of the hair instead
+const HAT_FIT = {
+  Cap: { cut: 2 }, Beanie: { cut: 2 }, "Bucket hat": { cut: 2 }, Beret: { cut: 2 }, "Top hat": { cut: 0 }, "Cowboy hat": { cut: 1 },
+  "Wizard hat": { cut: 1 }, "Chef hat": { cut: 1 }, "Pirate hat": { cut: 1 }, "Straw hat": { cut: 2 }, "Hard hat": { cut: 2 },
+  "Propeller cap": { cut: 2 }, "Santa hat": { cut: 2 }, "Viking helmet": { cut: 1 }, Bandana: { cut: 1 }, Earmuffs: { cut: 0 },
+  Crown: { sit: true }, Tiara: { sit: true }, "Party hat": { sit: true }, Halo: { sit: true }, Bow: { sit: true },
+  "Flower crown": { sit: true }, "Cat ears": { sit: true }, Horns: { sit: true },
+};
+// caps and beanies worn as the extra (older looks) sit on top of big hair
 const HATS = new Set(["Cap", "Beanie"]);
 const HAT_LIFT = {
   Afro: 4, Curly: 3, Spiky: 2, Shaggy: 1, "Side part": 1, Bob: 1, Long: 1, Wavy: 1, Locs: 1,
