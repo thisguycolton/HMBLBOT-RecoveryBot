@@ -20,6 +20,14 @@ A new journey opens with a one-minute intro (five slides) that explains all this
 
 Your progress is saved, so you can pick it back up next meeting.
 
+## Your character and the party
+
+**Guide ▾ > My character** dresses up the traveler: skin, hair, outfit and an extra like glasses or a headset. Signed in? Tick the box to keep it on your account.
+
+People watching can come along too, from their phone. The intro shows a QR code, and **Guide ▾ > Invite the party** shows it again with the link and the journey code. They make a little character, type a nickname and join: their characters walk behind the traveler on the map (the newest eight), and some show up in the stops' scenes. When the road forks, their phone shows the two words, and their taps show up beside the roads. Votes only help: the Guide still picks the road the room calls.
+
+From **Invite the party**, the Guide can remove someone, close joining, or turn on name tags (off to start). No account is needed to join, and party members are deleted when the journey ends.
+
 ## The castle: the finale
 
 A journey is made to last a 30–45 minute meeting. The little clock at the top counts the minutes. At about 22 minutes, every fork offers **The Castle**, and its dungeon run ends the journey:
@@ -35,7 +43,7 @@ Running late? The door offers a short run of three rooms, and any room can be sk
 
 ## Run it from HostDeck
 
-In a meeting's HostDeck, pick **ACID QUEST** as the day's reading / activity, then **Open the game to share**. Share that window in Zoom. What the game is showing comes up in HostDeck, with its buttons, so you can run it from HostDeck in another window: pick the road the room called, count voices, skip to the castle or end the journey.
+In a meeting's HostDeck, pick **ACID QUEST** as the day's reading / activity, then **Open the game to share**. Share that window in Zoom. What the game is showing comes up in HostDeck, with its buttons, so you can run it from HostDeck in another window: pick the road the room called, count voices, skip to the castle or end the journey. **Copy invite for chat** copies a short note with the party's join link to paste in the Zoom chat.
 
 ## Stops where everyone joins in
 

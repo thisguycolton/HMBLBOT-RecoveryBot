@@ -48,9 +48,10 @@ const SLIDES = [
 ];
 
 export default class Tutorial {
-  constructor(root, { onClose } = {}) {
+  constructor(root, { onClose, invite } = {}) {
     this.root = root;
     this.onClose = onClose;
+    this.invite = invite; // party play: the QR code to join, in the corner while the intro plays
     this.cleanups = [];
   }
 
@@ -71,6 +72,8 @@ export default class Tutorial {
         this.dots,
         h("button", { class: "quest-btn quest-btn-secondary", type: "button", onclick: () => this.close() }, "Skip intro \u00b7 Esc"),
         this.nextButton = h("button", { class: "quest-btn", type: "button", onclick: () => this.go(this.i + 1) }, "Next \u00b7 Space")));
+    const join = this.invite?.();
+    if (join) this.el.append(join);
     this.root.append(this.el);
     this.go(0);
   }

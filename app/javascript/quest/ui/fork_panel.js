@@ -23,6 +23,8 @@ export default class ForkPanel {
     if (!options.length) return this.hide();
     this.options = expanded ? options : chorusRoads(options);
     const words = callWords(this.options);
+    this.words = words;
+    this.forkId = Math.random().toString(36).slice(2, 10); // party play: phones vote on this fork
     const more = options.length - this.options.length;
     const chorus = this.options.length > 1;
     this.el.replaceChildren(
@@ -35,6 +37,7 @@ export default class ForkPanel {
           h("span", { class: "quest-fork-text" },
             h("strong", { class: "quest-call-word" }, words[i]),
             h("span", {}, `${o.name} \u00b7 ${o.hint}` + (o.blockedBy ? ` \u00b7 needs ${o.blockedBy}` : ""))),
+          h("span", { class: "quest-votes", "data-road": String(i), hidden: "" }),
         )),
       chorus || more
         ? h("div", { class: "quest-fork-actions" },
@@ -43,6 +46,15 @@ export default class ForkPanel {
         : null,
     );
     this.el.hidden = false;
+  }
+
+  // Party play: taps from people's phones, per road ({ "0": 3, "1": 5 }); shown beside the roads
+  setVotes(counts = {}) {
+    for (const badge of this.el.querySelectorAll(".quest-votes")) {
+      const n = counts[badge.dataset.road] || 0;
+      badge.textContent = `${n} ${n === 1 ? "vote" : "votes"}`;
+      badge.hidden = n === 0;
+    }
   }
 
   // The room couldn't decide: the gentler road wins (a campfire over a ghost)

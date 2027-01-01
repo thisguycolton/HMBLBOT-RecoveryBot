@@ -1,4 +1,5 @@
 import { F, XF } from "../world/tiles";
+import { buildSheet, lookKey, sheetIndex } from "../look";
 import sheetUrl from "../assets/classic_rpg.png";
 import extraUrl from "../assets/classic_rpg_extra.png";
 
@@ -55,8 +56,25 @@ export function loop(canvas, draw) {
   return stop;
 }
 
+// Party play: the Guide's look for the traveler, and the first few party members, who stand or
+// walk beside the traveler in these scenes (the Guide first). Set by QuestApp.
+let sceneLooks = { traveler: null, party: [] };
+const lookSheets = new Map();
+export const SCENE_PARTY = 3;
+export function setSceneLooks({ traveler = sceneLooks.traveler, party = sceneLooks.party } = {}) {
+  sceneLooks = { traveler, party: (party || []).slice(0, SCENE_PARTY) };
+}
+const sheetFor = (rpg, look) => {
+  if (!look || look.plain) return null;
+  const k = lookKey(look);
+  if (!lookSheets.has(k)) lookSheets.set(k, buildSheet(rpg, look));
+  return lookSheets.get(k);
+};
+
 export function painter(ctx, { rpg, extra }) {
   return {
+    // how many party members walk with the traveler in a scene
+    partySize: () => sceneLooks.party.length,
     rpg(n, x, y) {
       ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
     },
@@ -64,13 +82,17 @@ export function painter(ctx, { rpg, extra }) {
       const n = XF(name);
       ctx.drawImage(extra, (n % 16) * TILE, Math.floor(n / 16) * TILE, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
     },
-    // the traveler's sheet frames face left; flip for walking right
-    sprite(n, x, y, flip = false) {
-      if (!flip) return this.rpg(n, x, y);
+    // the traveler's sheet frames face left; flip for walking right. who: -1 the traveler (in the
+    // Guide's look), 0.. a party member
+    sprite(n, x, y, flip = false, who = -1) {
+      const sheet = sheetFor(rpg, who < 0 ? sceneLooks.traveler : sceneLooks.party[who]);
+      const src = sheet && sheetIndex(n) >= 0 ? sheet : rpg;
+      const sx = src === rpg ? n * TILE : sheetIndex(n) * TILE;
+      if (!flip) return ctx.drawImage(src, sx, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
       ctx.save();
       ctx.translate(Math.round(x) + TILE, Math.round(y));
       ctx.scale(-1, 1);
-      ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+      ctx.drawImage(src, sx, 0, TILE, TILE, 0, 0, TILE, TILE);
       ctx.restore();
     },
     px(color, x, y, w = 1, h = 1) {
@@ -151,6 +173,14 @@ export function bridgeScene(canvas, total) {
     // the traveler waits on the near bank, then walks over once the bridge is whole
     let moving = false;
     if (builtAt != null && (still || t - builtAt > DROP_MS + 250)) moving = still ? (walker.pos = endX, false) : stepToward(walker, endX, dt, WALK_SPEED);
+    // the party waits on the bank beside the road, then follows the traveler over, a step apart
+    for (let k = p.partySize(); k >= 1; k--) {
+      const fx = Math.max(0, walker.pos - 13 * k);
+      const fy = roadY + [0, -8, 8, 16][k];
+      if (walker.pos <= 0.01) p.sprite(F.walk.side[1], fx, fy, true, k - 1);
+      else if (moving && fx > 0) p.sprite(walkFrame(F.walk.side, t + k * 90), fx, fy, true, k - 1);
+      else p.sprite(walker.pos >= endX ? F.walk.down[1] : F.walk.side[1], fx, fy, walker.pos < endX, k - 1);
+    }
     if (moving) p.sprite(walkFrame(F.walk.side, t), walker.pos, roadY, true);
     else if (walker.pos >= endX) p.sprite(F.walk.down[1], walker.pos, roadY);
     else p.sprite(F.walk.side[1], walker.pos, roadY, true);
@@ -358,6 +388,8 @@ export function echoScene(canvas) {
       p.px("#a0785a", d.x, d.y + s * s * 60, 1, 1);
     }
 
+    // the party stands beside the traveler
+    for (let k = Math.min(p.partySize(), 2); k >= 1; k--) p.sprite(F.walk.down[1], road * TILE + 14 * k, 2 * TILE - 2 + (k % 2) * 3, false, k - 1);
     // the traveler faces the room, with a little lift on each call
     const lift = waves.some((w0) => now - w0 < 140) && !still ? -1 : 0;
     p.sprite(F.walk.down[1], road * TILE, 2 * TILE - 4 + lift);

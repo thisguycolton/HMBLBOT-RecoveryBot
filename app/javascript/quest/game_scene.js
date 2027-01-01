@@ -8,6 +8,7 @@ import {
 } from "./world/paths";
 import { F, X, XF, EXTRA_GID, WATER_PAIRS, SWAY_PAIRS, FOG_PAIRS, VILLAGER_WALK, VILLAGER_VARIANTS, STALL, waterFrame } from "./world/tiles";
 import { placeName } from "./world/names";
+import { buildSheet, lookKey, sheetIndex, SHEET_FRAMES, WALK_FRAMES } from "./look";
 import { ENCOUNTERS, rollEncounterKind, SPACING_BY_KIND, OPEN_ROAD, GATED_KINDS, GATE_CHANCE, OPENING_KIND, LIGHTHOUSE_REACH } from "./encounters";
 import {
   TOOL_TYPES, TOOL_NAMES, TOOL_A, normalizeTools, usesLeft, canAfford, missingTool, useTool, addTool, makeTool, describeTool,
@@ -29,6 +30,11 @@ export const STATE_VERSION = 3;
 const FOLLOW_ONLY = typeof location !== "undefined" && new URLSearchParams(location.search).get("camera") === "follow";
 
 const PLATE = { visited: 0x5d5a6e, mystery: 0xe8b33c, start: 0xf2e9c9, fog: 0x8d8a9e };
+// Party play: how many party members walk behind the traveler, and where they stand when there's
+// no road behind yet (pixels from the traveler)
+export const PARTY_ON_MAP = 8;
+const PARTY_RING = [[-13, 5], [13, 5], [-7, 12], [7, 12], [-19, 12], [19, 12], [0, 17], [-13, 18]];
+
 // Fog lifts this far (tiles, in every direction) around every place the group has been
 const FOG_LIFT = 2;
 // ...and this far around the traveler with a spirit lantern, or under a sunny sky
@@ -264,6 +270,114 @@ export default class GameScene extends Phaser.Scene {
     this.travelerShadow = this.add.image(0, 0, "shadow").setDepth(29);
     this.traveler = this.add.sprite(x * TILE + TILE / 2, y * TILE + TILE / 2 - 3, "rpg", 2).setDepth(30);
     this.syncShadow();
+    this.trail = []; // the tiles the traveler just left, newest first: where the party walks
+    this.party = new Map();
+    this.setTravelerLook(this.state.look);
+  }
+
+  // ---------- looks and the party (look.js, quest/party.js) ----------
+
+  // A look's walk frames as a texture of their own, with its walk animations; null for the classic traveler
+  ensureLook(look) {
+    if (!look || look.plain) return null;
+    const key = `look-${lookKey(look)}`;
+    if (!this.textures.exists(key)) {
+      const tex = this.textures.addCanvas(key, buildSheet(this.textures.get("rpg").getSourceImage(), look));
+      SHEET_FRAMES.forEach((n, i) => tex.add(i, 0, i * TILE, 0, TILE, TILE));
+      for (const [dir, frames] of Object.entries(WALK_FRAMES)) {
+        this.anims.create({ key: `${key}-${dir}`, frames: frames.map((n) => ({ key, frame: sheetIndex(n) })), frameRate: 8, repeat: -1 });
+      }
+    }
+    return key;
+  }
+
+  walkAnim(key, dir) {
+    return key ? `${key}-${dir}` : `walk-${dir}`;
+  }
+
+  // standing, facing the room
+  idle(sprite, key) {
+    sprite.anims.stop();
+    if (key) sprite.setTexture(key, sheetIndex(2));
+    else sprite.setTexture("rpg", 2);
+    sprite.setFlipX(false);
+  }
+
+  setTravelerLook(look) {
+    this.travelerKey = this.ensureLook(look);
+    if (!this.moving) this.idle(this.traveler, this.travelerKey);
+  }
+
+  // Where party member i stands: on the road the traveler just came along, else gathered round
+  partySpot(i) {
+    const t = this.trail[i];
+    if (t) return { x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2 - 3 };
+    const ring = PARTY_RING[i % PARTY_RING.length];
+    return { x: this.traveler.x + ring[0], y: this.traveler.y + ring[1] };
+  }
+
+  // members: [{ id, look, nickname }] (up to PARTY_ON_MAP, the traveler's line), more: how many
+  // others are in the party, names: show name tags
+  setParty(members, { more = 0, names = false } = {}) {
+    const keep = new Set(members.map((m) => m.id));
+    for (const [id, f] of this.party) {
+      if (keep.has(id)) continue;
+      f.sprite.destroy(); f.shadow.destroy(); f.label.destroy();
+      this.party.delete(id);
+    }
+    members.forEach((m, i) => {
+      let f = this.party.get(m.id);
+      const key = this.ensureLook(m.look) || null;
+      if (!f) {
+        const spot = this.partySpot(i);
+        f = {
+          shadow: this.add.image(spot.x, spot.y + 9, "shadow").setDepth(28),
+          sprite: this.add.sprite(spot.x, spot.y, key || "rpg", key ? sheetIndex(2) : 2).setDepth(29),
+          label: this.add.text(spot.x, spot.y + 10, "", { fontFamily: "Silkscreen", fontSize: "8px", color: "#ffffff", stroke: "#14101e", strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(31).setResolution(4),
+        };
+        this.party.set(m.id, f);
+      }
+      if (f.key !== key) { f.key = key; this.idle(f.sprite, key); }
+      f.i = i;
+      const last = i === members.length - 1 && more > 0;
+      f.label.setText([names ? m.nickname : null, last ? `+${more}` : null].filter(Boolean).join(" "));
+      if (!this.moving) this.placeFollower(f, this.partySpot(i));
+    });
+  }
+
+  placeFollower(f, spot) {
+    f.sprite.setPosition(spot.x, spot.y);
+    f.shadow.setPosition(spot.x, spot.y + 9);
+    f.label.setPosition(spot.x, spot.y + 10);
+  }
+
+  // each party member steps into the spot ahead of it, in step with the traveler
+  stepParty(duration) {
+    for (const f of this.party.values()) {
+      const to = this.partySpot(f.i);
+      const dx = to.x - f.sprite.x, dy = to.y - f.sprite.y;
+      if (Math.abs(dx) + Math.abs(dy) < 0.5) continue;
+      const dir = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? "down" : "up") : "side";
+      const anim = this.walkAnim(f.key, dir);
+      f.sprite.setFlipX(dir === "side" && dx > 0);
+      if (!f.sprite.anims.isPlaying || f.sprite.anims.currentAnim?.key !== anim) f.sprite.play(anim);
+      this.tweens.add({ targets: f.sprite, x: to.x, y: to.y, duration, onUpdate: () => { f.shadow.setPosition(f.sprite.x, f.sprite.y + 9); f.label.setPosition(f.sprite.x, f.sprite.y + 10); } });
+    }
+  }
+
+  stopParty() {
+    for (const f of this.party.values()) this.idle(f.sprite, f.key);
+  }
+
+  // after a flight or a cannon shot the party catches up and gathers round
+  regroupParty() {
+    this.trail = [];
+    for (const f of this.party.values()) {
+      const spot = this.partySpot(f.i);
+      f.sprite.setAlpha(0);
+      this.placeFollower(f, spot);
+      this.tweens.add({ targets: f.sprite, alpha: 1, duration: 400 });
+    }
   }
 
   syncShadow() {
@@ -981,8 +1095,8 @@ export default class GameScene extends Phaser.Scene {
     this.walkStep(found.route, 0, () => {
       this.cameras.main.stopFollow();
       this.centerOnTraveler(true); // the follow lags behind; settle on the traveler
-      this.traveler.anims.stop();
-      this.traveler.setFrame(2).setFlipX(false);
+      this.idle(this.traveler, this.travelerKey);
+      this.stopParty();
       this.moving = false;
       this.state.current_position = { x, y };
       this.onLog?.("move", { data: { tiles: found.route.length } });
@@ -1008,8 +1122,11 @@ export default class GameScene extends Phaser.Scene {
     const from = i === 0 ? this.state.current_position : route[i - 1];
     const dx = step.x - from.x, dy = step.y - from.y;
 
-    const anim = dy > 0 ? "walk-down" : dy < 0 ? "walk-up" : "walk-side";
+    const anim = this.walkAnim(this.travelerKey, dy > 0 ? "down" : dy < 0 ? "up" : "side");
     this.traveler.setFlipX(dx > 0);
+    this.trail.unshift({ x: from.x, y: from.y });
+    this.trail.length = Math.min(this.trail.length, PARTY_ON_MAP);
+    this.stepParty(230);
     // (a stopped walk still names its animation, so a new walk the same way has to start it again)
     if (!this.traveler.anims.isPlaying || this.traveler.anims.currentAnim?.key !== anim) this.traveler.play(anim);
 
@@ -1154,7 +1271,7 @@ export default class GameScene extends Phaser.Scene {
     const sx = this.traveler.x, sy = this.traveler.y;
     const height = Math.min(160, 40 + Math.hypot(tx - sx, ty - sy) * 0.4);
     this.cameras.main.startFollow(this.traveler, true, 0.12, 0.12);
-    this.traveler.setFrame(2);
+    this.idle(this.traveler, this.travelerKey);
     this.redraw();
     this.tweens.addCounter({
       from: 0,
@@ -1171,6 +1288,7 @@ export default class GameScene extends Phaser.Scene {
         this.traveler.setAngle(0);
         this.travelerShadow.setScale(1);
         this.cameras.main.stopFollow();
+        this.regroupParty();
         this.centerOnTraveler(true);
         this.moving = false;
         this.state.current_position = { x, y };
@@ -1243,7 +1361,7 @@ export default class GameScene extends Phaser.Scene {
     const sx = this.traveler.x, sy = this.traveler.y;
     const height = Math.min(220, 60 + Math.hypot(tx - sx, ty - sy) * 0.3);
     this.cameras.main.startFollow(this.traveler, true, 0.12, 0.12);
-    this.traveler.setFrame(2);
+    this.idle(this.traveler, this.travelerKey);
     this.tweens.addCounter({
       from: 0,
       to: 1,
@@ -1257,6 +1375,7 @@ export default class GameScene extends Phaser.Scene {
       onComplete: () => {
         this.travelerShadow.setScale(1);
         this.cameras.main.stopFollow();
+        this.regroupParty();
         this.centerOnTraveler(true);
         this.moving = false;
         this.state.current_position = { x, y };

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_22_230000) do
+ActiveRecord::Schema[8.0].define(version: 2027_01_01_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1389,6 +1389,20 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_22_230000) do
     t.index ["topic_id"], name: "index_quest_log_entries_on_topic_id"
   end
 
+  create_table "quest_party_members", force: :cascade do |t|
+    t.bigint "quest_session_id", null: false
+    t.string "token", null: false
+    t.string "nickname", null: false
+    t.jsonb "look", default: {}, null: false
+    t.string "vote"
+    t.datetime "last_seen_at", null: false
+    t.datetime "removed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["quest_session_id"], name: "index_quest_party_members_on_quest_session_id"
+    t.index ["token"], name: "index_quest_party_members_on_token", unique: true
+  end
+
   create_table "quest_players", force: :cascade do |t|
     t.string "screen_name"
     t.datetime "created_at", null: false
@@ -1405,6 +1419,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_22_230000) do
     t.string "status", default: "active", null: false
     t.datetime "completed_at"
     t.string "name"
+    t.jsonb "party", default: {}, null: false
     t.index ["quest_player_id"], name: "index_quest_sessions_on_quest_player_id"
     t.index ["topic_set_id"], name: "index_quest_sessions_on_topic_set_id"
   end
@@ -2059,6 +2074,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_22_230000) do
     t.boolean "see_all_posts", default: false, null: false
     t.datetime "chat_notify_nudged_at"
     t.datetime "shares_suspended_until"
+    t.jsonb "quest_look"
     t.index ["apple_uid"], name: "index_users_on_apple_uid", unique: true
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
@@ -2218,6 +2234,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_22_230000) do
   add_foreign_key "quest_inventories", "quest_sessions"
   add_foreign_key "quest_log_entries", "quest_sessions"
   add_foreign_key "quest_log_entries", "topics"
+  add_foreign_key "quest_party_members", "quest_sessions"
   add_foreign_key "quest_sessions", "quest_players"
   add_foreign_key "quest_sessions", "topic_sets"
   add_foreign_key "quest_stories", "quest_sessions"

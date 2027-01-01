@@ -1,0 +1,26 @@
+<% content_for(:page_title, "Join the party · The Acid Quest") %>
+<%= vite_client_tag %>
+<%= vite_javascript_tag 'quest_join' %>
+<%= render "game/styles" %>
+<style>
+  .quest-root.quest-join-root { overflow: auto; background: radial-gradient(ellipse at 50% 20%, #3b3f8e 0%, #1a1830 75%); }
+  .quest-join { width: min(620px, calc(100% - 24px)); margin: 14px auto 40px; padding: 18px; }
+  .quest-join h1 { margin: 0 0 6px; font-family: Silkscreen, monospace; font-size: 20px; color: var(--q-accent); }
+  .quest-join .quest-lead { margin: 0 0 14px; color: var(--q-muted); font-size: 15px; line-height: 1.4; }
+  .quest-join-me { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .quest-join-roads { display: grid; gap: 10px; margin: 10px 0; }
+  .quest-join-road {
+    padding: 14px; cursor: pointer; font-family: Silkscreen, monospace; font-size: 22px; letter-spacing: 2px; color: #fff;
+    background: rgba(20, 16, 30, .45); border: 3px solid var(--q-ink); box-shadow: 0 0 0 2px rgba(255,255,255,.3);
+  }
+  .quest-join-road[aria-pressed="true"] { background: var(--q-accent); color: var(--q-ink); box-shadow: 0 0 0 3px #fff; }
+  .quest-join-wait { padding: 14px; text-align: center; color: var(--q-muted); background: rgba(20, 16, 30, .35); }
+  .quest-join .quest-card-foot { margin-top: 14px; }
+  .quest-join-privacy { margin-top: 16px; font-size: 13px; color: var(--q-muted); line-height: 1.4; }
+</style>
+<div class="quest-root quest-join-root">
+  <main class="quest-join quest-window" id="quest-join" data-code="<%= @code %>">
+    <h1>Join the party</h1>
+    <p class="quest-lead">Loading…</p>
+  </main>
+</div>

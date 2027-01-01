@@ -1,0 +1,134 @@
+import { h } from "./topic_flow";
+import { loop, painter, sheets, TILE } from "./tile_scenes";
+import { F } from "../world/tiles";
+import {
+  SKINS, HAIR_COLORS, HAIR_STYLES, OUTFITS, ACCESSORIES, PRESET_LOOKS, WALK_FRAMES,
+  buildSheet, lookKey, normalizeLook, randomLook, sheetIndex,
+} from "../look";
+
+// The character creator: a little scene with the character walking round, and rows of choices
+// (skin, hair, style, outfit, extra), ready-made looks and Random. Used for the Guide's traveler
+// (Guide menu > My character) and by people joining the party from their phone (/q/:code).
+//
+// new Creator(el, { look, nickname, askName, signedIn, saveDefault, title, doneLabel, onDone, onCancel })
+//   onDone({ look, nickname, save })
+export const NICKNAME_MAX = 12;
+
+export default class Creator {
+  constructor(el, opts = {}) {
+    this.el = el;
+    this.opts = opts;
+    this.look = normalizeLook(opts.look) || { s: 0, h: 0, y: 1, o: 1, a: 0 };
+    this.render();
+  }
+
+  set(part, value) {
+    this.look = { ...this.look, [part]: value };
+    this.refresh();
+  }
+
+  refresh() {
+    for (const b of this.el.querySelectorAll("[data-part]")) {
+      b.setAttribute("aria-pressed", String(this.look[b.dataset.part] === Number(b.dataset.value)));
+    }
+  }
+
+  render() {
+    const o = this.opts;
+    const preview = h("canvas", { class: "quest-creator-preview", width: 4 * TILE, height: 2 * TILE, "aria-hidden": "true" });
+    this.stopPreview?.();
+    this.stopPreview = walkingPreview(preview, () => this.look);
+
+    const swatches = (part, colors) =>
+      h("div", { class: "quest-swatches" }, ...colors.map(([c, d], i) =>
+        h("button", { type: "button", class: "quest-swatch", "data-part": part, "data-value": String(i), style: `--sw:${c};--sw2:${d}`, "aria-label": `${part} ${i + 1}`, onclick: () => this.set(part, i) })));
+    const words = (part, names) =>
+      h("div", { class: "quest-swatches" }, ...names.map((name, i) =>
+        h("button", { type: "button", class: "quest-chip", "data-part": part, "data-value": String(i), onclick: () => this.set(part, i) }, name)));
+    const row = (label, control) => h("div", { class: "quest-creator-row" }, h("span", { class: "quest-creator-label" }, label), control);
+
+    const presets = h("div", { class: "quest-swatches" }, ...PRESET_LOOKS.map((lk) => {
+      const c = h("canvas", { class: "quest-preset", width: TILE, height: TILE });
+      sheets().then(({ rpg }) => c.getContext("2d").drawImage(buildSheet(rpg, lk), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE, 0, 0, TILE, TILE));
+      return h("button", { type: "button", class: "quest-preset-btn", "aria-label": "A ready-made look", onclick: () => { this.look = { ...lk }; this.refresh(); } }, c);
+    }));
+
+    this.nameInput = o.askName
+      ? h("input", { class: "quest-input", type: "text", maxlength: String(NICKNAME_MAX), placeholder: "A first name or a made-up one", value: o.nickname || "", autocomplete: "off", "aria-label": "Nickname" })
+      : null;
+    this.saveBox = o.signedIn ? h("input", { type: "checkbox", ...(o.saveDefault === false ? {} : { checked: "" }) }) : null;
+    const error = h("p", { class: "quest-error-text", role: "alert" });
+    this.error = error;
+
+    this.el.replaceChildren(
+      o.title ? h("p", { class: "quest-creator-title" }, o.title) : null,
+      h("div", { class: "quest-creator" },
+        h("div", { class: "quest-creator-side" },
+          preview,
+          h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => { this.look = randomLook(); this.refresh(); } }, "Random")),
+        h("div", { class: "quest-creator-rows" },
+          this.nameInput ? row("Nickname", this.nameInput) : null,
+          row("Ready-made", presets),
+          row("Skin", swatches("s", SKINS)),
+          row("Hair", swatches("h", HAIR_COLORS)),
+          row("Style", words("y", HAIR_STYLES)),
+          row("Outfit", swatches("o", OUTFITS)),
+          row("Extra", words("a", ACCESSORIES)))),
+      this.saveBox ? h("label", { class: "quest-check" }, this.saveBox, " Save this character to my account") : null,
+      error,
+      h("div", { class: "quest-card-foot" },
+        o.onCancel ? h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.close(o.onCancel) }, "Cancel") : null,
+        h("button", { type: "button", class: "quest-btn", "data-creator-done": "", onclick: () => this.done() }, o.doneLabel || "Done")),
+    );
+    this.refresh();
+  }
+
+  done() {
+    const nickname = this.nameInput?.value.trim().slice(0, NICKNAME_MAX) || "";
+    if (this.nameInput && !nickname) {
+      this.error.textContent = "Pick a nickname: a first name or a made-up one.";
+      this.nameInput.focus();
+      return;
+    }
+    this.opts.onDone?.({ look: { ...this.look }, nickname, save: !!this.saveBox?.checked });
+  }
+
+  showError(message) {
+    this.error.textContent = message || "";
+  }
+
+  close(then) {
+    this.stopPreview?.();
+    then?.();
+  }
+}
+
+// The character walking round a little patch of grass: down, left, up, right
+export function walkingPreview(canvas, getLook) {
+  let sheet = null, key = null;
+  const order = [["down", false], ["side", false], ["up", false], ["side", true]];
+  return loop(canvas, (ctx, t, art) => {
+    const p = painter(ctx, art);
+    const look = getLook();
+    if (lookKey(look) !== key) { key = lookKey(look); sheet = buildSheet(art.rpg, look); }
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 2; r++) p.rpg(F.grass[(c + r * 2) % F.grass.length], c * TILE, r * TILE);
+    const [dir, flip] = order[Math.floor(t / 1400) % 4];
+    const n = WALK_FRAMES[dir][Math.floor(t / 150) % 4];
+    drawFrame(ctx, sheet, n, 1.5 * TILE, TILE / 2 - 2, flip);
+  });
+}
+
+// One walk frame (a classic-sheet frame number) of a look's sheet; side frames face left
+export function drawFrame(ctx, sheet, n, x, y, flip = false) {
+  const i = sheetIndex(n);
+  if (i < 0) return;
+  ctx.save();
+  if (flip) {
+    ctx.translate(Math.round(x) + TILE, Math.round(y));
+    ctx.scale(-1, 1);
+    ctx.drawImage(sheet, i * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+  } else {
+    ctx.drawImage(sheet, i * TILE, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
+  }
+  ctx.restore();
+}
