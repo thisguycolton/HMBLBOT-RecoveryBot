@@ -1,13 +1,14 @@
 import * as Phaser from "phaser";
 import World from "./world/world";
+import { LATEST_TERRAIN } from "./world/terrain";
 import { hash } from "./world/noise";
 import {
-  DIRS, CLEARED_AS, OBSTACLE_ITEM, key, parse, nodeAt, findRoute,
+  DIRS, CLEARED_AS, OBSTACLE_ITEM, VOICE_CROSSINGS, key, parse, nodeAt, findRoute,
   reachableTargets, carveBranch, routeToSettlement, openDirections, spacingForAttempt, placeGate,
 } from "./world/paths";
 import { F, X, XF, EXTRA_GID, WATER_PAIRS, SWAY_PAIRS, FOG_PAIRS, VILLAGER_WALK, VILLAGER_VARIANTS, STALL, waterFrame } from "./world/tiles";
 import { placeName } from "./world/names";
-import { ENCOUNTERS, rollEncounterKind, SPACING_BY_KIND, OPEN_ROAD, GATED_KINDS, GATE_CHANCE } from "./encounters";
+import { ENCOUNTERS, rollEncounterKind, SPACING_BY_KIND, OPEN_ROAD, GATED_KINDS, GATE_CHANCE, OPENING_KIND, LIGHTHOUSE_REACH } from "./encounters";
 import {
   TOOL_TYPES, TOOL_NAMES, TOOL_A, normalizeTools, usesLeft, canAfford, missingTool, useTool, addTool, makeTool, describeTool,
 } from "./tools";
@@ -24,12 +25,23 @@ import {
 
 export const TILE = 16;
 export const STATE_VERSION = 3;
+// ?camera=follow: no zooming out at forks (the map tests tap tiles by screen position)
+const FOLLOW_ONLY = typeof location !== "undefined" && new URLSearchParams(location.search).get("camera") === "follow";
 
 const PLATE = { visited: 0x5d5a6e, mystery: 0xe8b33c, start: 0xf2e9c9, fog: 0x8d8a9e };
 // Fog lifts this far (tiles, in every direction) around every place the group has been
 const FOG_LIFT = 2;
-const KIND_ICONS = { mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull", cannon: "icon_projectile", memory: "icon_gem" };
-const KIND_COLORS = { mystery: 0xe8b33c, merchant: 0x854c30, campfire: 0xd27d2c, ghost: 0x5b6ee1, cannon: 0x57546f, memory: 0x2c8c9c };
+// ...and this far around the traveler with a spirit lantern, or under a sunny sky
+const LANTERN_LIFT = 5;
+const SUNNY_LIFT = 4;
+const KIND_ICONS = {
+  mystery: "icon_interrogation", merchant: "icon_bag", campfire: "icon_light_bulb", ghost: "icon_skull", cannon: "icon_projectile", memory: "icon_gem",
+  echo: "icon_echo", bridge: "icon_bridge", climb: "icon_pickaxe", lighthouse: "icon_lighthouse", vane: "icon_vane",
+};
+const KIND_COLORS = {
+  mystery: 0xe8b33c, merchant: 0x854c30, campfire: 0xd27d2c, ghost: 0x5b6ee1, cannon: 0x57546f, memory: 0x2c8c9c,
+  echo: 0xb4523a, bridge: 0x945848, climb: 0x7a6a4f, lighthouse: 0x3e6f9e, vane: 0x6b7a8f,
+};
 export const ITEM_NAMES = TOOL_NAMES;
 export const ITEM_A = TOOL_A;
 const OBSTACLE_NAMES = { ford: "A river", boulder: "A boulder", log: "A fallen tree", climb: "A cliff" };
@@ -40,6 +52,7 @@ export function newGameState(seed = Math.floor(Math.random() * 2 ** 31)) {
   return {
     version: STATE_VERSION,
     seed,
+    terrain: LATEST_TERRAIN, // more rivers and cliffs, stops further apart (older journeys: 1)
     grid: { [key(0, 0)]: { type: "start", visited: true } },
     current_position: { x: 0, y: 0 },
     tools: [],
@@ -59,7 +72,7 @@ export default class GameScene extends Phaser.Scene {
   init(data) {
     this.state = data.state;
     normalizeTools(this.state);
-    this.world = new World(this.state.seed);
+    this.world = new World(this.state.seed, this.state.terrain);
     this.sheetUrl = data.sheetUrl;
     this.extraUrl = data.extraUrl;
     this.icons = data.icons;
@@ -71,6 +84,7 @@ export default class GameScene extends Phaser.Scene {
     this.onBlocked = data.onBlocked;
     this.onNeedsHelp = data.onNeedsHelp;
     this.onGate = data.onGate;
+    this.onCrossing = data.onCrossing; // a river or cliff on the way: the room builds its way over
     this.onLog = data.onLog; // journey log entries: moves, obstacles, items
     this.moving = false;
     this.locked = false;
@@ -226,6 +240,8 @@ export default class GameScene extends Phaser.Scene {
       this.anims.create({ key: "campfire", frames: extra(["campfire_0", "campfire_1", "campfire_2", "campfire_1"]), frameRate: 6, repeat: -1 });
       this.anims.create({ key: "ghost", frames: extra(["ghost_0", "ghost_1"]), frameRate: 3, repeat: -1 });
       this.anims.create({ key: "memory", frames: extra(["memory_0", "memory_0", "memory_1", "memory_1"]), frameRate: 2, repeat: -1 });
+      this.anims.create({ key: "lighthouse-lit", frames: extra(["lighthouse_lit_0", "lighthouse_lit_1"]), frameRate: 2, repeat: -1 });
+      this.anims.create({ key: "vane", frames: extra(["vane_0", "vane_0", "vane_0", "vane_1"]), frameRate: 2, repeat: -1 });
       for (let v = 0; v < VILLAGER_VARIANTS; v++) {
         for (const [dir, frames] of Object.entries(VILLAGER_WALK)) {
           this.anims.create({ key: `villager${v}-${dir}`, frames: extra(frames.map((n) => `villager${v}_${n}`)), frameRate: 6, repeat: -1 });
@@ -364,14 +380,18 @@ export default class GameScene extends Phaser.Scene {
   // and along the roads themselves (the stops at their ends stay hidden until reached)
   liftedFog() {
     const lifted = new Set();
-    const lift = (x, y) => {
-      for (let dy = -FOG_LIFT; dy <= FOG_LIFT; dy++) for (let dx = -FOG_LIFT; dx <= FOG_LIFT; dx++) lifted.add(key(x + dx, y + dy));
+    const lift = (x, y, r = FOG_LIFT) => {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) lifted.add(key(x + dx, y + dy));
     };
     for (const [k, t] of Object.entries(this.grid)) {
       if (t.visited) lift(...parse(k));
       else if (t.type !== "topic") lifted.add(k);
+      // a lit lighthouse clears the fog far around it
+      if (t.lit) lift(...parse(k), LIGHTHOUSE_REACH);
     }
-    lift(this.state.current_position.x, this.state.current_position.y);
+    const { x, y } = this.state.current_position;
+    const far = usesLeft(this.tools || [], "lantern") > 0 ? LANTERN_LIFT : this.state.weather?.kind === "sunny" ? SUNNY_LIFT : FOG_LIFT;
+    lift(x, y, far);
     return lifted;
   }
 
@@ -508,7 +528,7 @@ export default class GameScene extends Phaser.Scene {
       const [cx, cy] = center(x, y);
 
       // Hints on obstacles, so the group knows which item gets them through
-      const hint = { ford: "icon_ship", climb: "icon_rope" }[tile.type];
+      const hint = { ford: "icon_bridge", climb: "icon_rope" }[tile.type];
       if (hint && (tile.type !== "ford" || tile.crossing === k || !tile.crossing)) {
         const icon = this.addIcon(hint, cx, cy);
         if (icon) this.markerLayer.add(icon.setAlpha(0.75));
@@ -541,6 +561,23 @@ export default class GameScene extends Phaser.Scene {
       }
       if (kind === "cannon") {
         this.addSprite("extra", XF(tile.visited ? "cannon_smoke" : "cannon"), cx, cy - 2, tile.visited ? 0.6 : 1);
+        continue;
+      }
+      if (kind === "echo") {
+        this.addSprite("extra", XF("canyon"), cx, cy - 2, tile.visited ? 0.6 : 1);
+        continue;
+      }
+      if (kind === "bridge") {
+        this.addSprite("extra", XF("planks"), cx, cy - 1, tile.visited ? 0.55 : 1);
+        continue;
+      }
+      if (kind === "lighthouse") {
+        if (tile.lit) this.addSprite("extra", XF("lighthouse_lit_0"), cx, cy - 3, 1, "lighthouse-lit");
+        else this.addSprite("extra", XF("lighthouse_dark"), cx, cy - 3, tile.visited ? 0.7 : 1);
+        continue;
+      }
+      if (kind === "vane") {
+        this.addSprite("extra", XF("vane_0"), cx, cy - 3, tile.visited ? 0.55 : 1, tile.visited ? null : "vane");
         continue;
       }
 
@@ -716,6 +753,8 @@ export default class GameScene extends Phaser.Scene {
       if (branch.end) {
         let kind = rollEncounterKind(Math.random());
         if (SPACING_BY_KIND[kind] && this.kindNear(kind, branch.end, SPACING_BY_KIND[kind])) kind = "topic";
+        // a brand-new journey's first road leads to Echo Canyon
+        if (!this.state.history?.length && !Object.values(this.grid).some((t) => tileKind(t) === OPENING_KIND)) kind = OPENING_KIND;
         // a Memory Stone needs something to remember
         if (kind === "memory" && !this.state.history?.some((h) => h.topic_id && !h.passed)) kind = "topic";
         // A locked gate guards some of the rarer stops. Never on the first branch from a stop,
@@ -756,7 +795,9 @@ export default class GameScene extends Phaser.Scene {
         const stop = this.describe(t.x, t.y);
         if (!r || !stop) return null;
         const missing = missingTool(r.needs, this.tools);
-        const gate = r.gates.length ? " \u00b7 locked gate" : "";
+        const gate = (r.gates.length ? " \u00b7 locked gate" : "")
+          + (r.route.some((s) => s.obstacle === "ford") ? " \u00b7 river to cross" : "")
+          + (r.route.some((s) => s.obstacle === "climb") ? " \u00b7 steep climb" : "");
         if (this.hiddenStop(t.x, t.y)) {
           return { x: t.x, y: t.y, distance: r.route.length, name: "???", hint: `Hidden in the fog${gate}`, icon: "icon_visibility_off", color: PLATE.fog, blockedBy: missing ? ITEM_NAMES[missing] : null, fog: true, gate: !!gate };
         }
@@ -767,6 +808,9 @@ export default class GameScene extends Phaser.Scene {
           y: t.y,
           distance: r.route.length,
           name: placeName(this.world, t.x, t.y),
+          kind: stop.kind,
+          // the opening tile is always one of the two roads Crossroads Chorus offers
+          featured: stop.kind === OPENING_KIND && !this.state.history?.length,
           hint: this.forkHint(stop, enc, cat) + gate,
           icon: KIND_ICONS[stop.kind] ?? cat?.icon ?? "icon_path_follow",
           color: KIND_COLORS[stop.kind] ?? cat?.color ?? 0x597dce,
@@ -852,6 +896,16 @@ export default class GameScene extends Phaser.Scene {
     if (!this.moving && !this.locked && this.needsHelp()) this.onNeedsHelp?.();
   }
 
+  // The lighthouse lights once enough voices carried its topic, and clears the fog around it
+  lightLighthouse(x, y) {
+    const tile = this.grid[key(x, y)];
+    if (!tile || tile.lit) return;
+    tile.lit = true;
+    this.onNotice?.("The lighthouse blazes to life. The fog rolls back for miles.");
+    this.redraw();
+    this.onChange?.();
+  }
+
   // tool: a tool object (tools.js) or a tool type to roll
   giveItem(tool, message) {
     if (typeof tool === "string") tool = makeTool(tool);
@@ -909,8 +963,20 @@ export default class GameScene extends Phaser.Scene {
       });
       return;
     }
+    // A river or a steep cliff on the way: the Bridge (or Climb) of Voices. Built, or crossed
+    // with a boat or rope, the group walks on.
+    const over = found.route.find((s) => VOICE_CROSSINGS[s.obstacle]);
+    if (over && this.onCrossing) {
+      const item = OBSTACLE_ITEM[over.obstacle];
+      this.onCrossing({ x: over.x, y: over.y, kind: VOICE_CROSSINGS[over.obstacle], item, hasItem: usesLeft(this.tools || [], item) > 0 }, (how) => {
+        this.crossTogether(over, how);
+        this.travelTo(x, y);
+      });
+      return;
+    }
 
     this.moving = true;
+    this.closeUp(false); // back in from the fork's overview; the follow does the panning
     this.cameras.main.startFollow(this.traveler, true, 0.1, 0.1);
     this.walkStep(found.route, 0, () => {
       this.cameras.main.stopFollow();
@@ -959,6 +1025,25 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // how: "voices" (the room built it together) or "item" (rowed or roped across, spending it)
+  crossTogether(step, how) {
+    const tile = this.grid[key(step.x, step.y)];
+    if (!VOICE_CROSSINGS[tile?.type]) return;
+    if (how === "item") return this.clearObstacle(tile);
+    const was = tile.type;
+    // a river crossing is every ford cell that shares its id; a cliff is one step
+    const cells = was === "ford" && tile.crossing
+      ? Object.values(this.grid).filter((t) => t.type === "ford" && t.crossing === tile.crossing)
+      : [tile];
+    cells.forEach((t) => (t.type = CLEARED_AS[was]));
+    this.onLog?.("obstacle", { data: { obstacle: was, item: "voices" } });
+    this.onNotice?.(was === "ford"
+      ? "The Bridge of Voices holds. Everyone crosses together."
+      : "The Climb of Voices reaches the top. Everyone follows the footholds up, and leaves a ladder behind.");
+    this.redraw();
+    this.onChange?.();
+  }
+
   // Spend the item and leave the cleared version behind for next time
   clearObstacle(tile) {
     const was = tile.type;
@@ -983,6 +1068,8 @@ export default class GameScene extends Phaser.Scene {
   // Called by QuestApp once the group has finished discussing a stop
   // outcome: { topic, passed }. A pass moves the journey on exactly like a share does.
   completeStop(x, y, { topic = null, passed = false } = {}) {
+    // a spirit lantern's light lasts a few stops
+    if (usesLeft(this.tools, "lantern") > 0) useTool(this.tools, "lantern");
     const k = key(x, y);
     const arrival = this.arrival?.x === x && this.arrival?.y === y ? this.arrival : this.describe(x, y);
     const topicTile = this.grid[k]?.type === "topic" ? this.grid[k] : null;
@@ -1096,6 +1183,90 @@ export default class GameScene extends Phaser.Scene {
     });
   }
 
+  // ---------- the castle (the dungeon run) ----------
+
+  // The nearest castle in the world, as its gate stop, or null
+  nearestCastle(radius = 120) {
+    const here = this.state.current_position;
+    let best = null;
+    for (const s of this.world.settlementsNear(here.x, here.y, radius)) {
+      if (s.kind !== "castle") continue;
+      const gate = s.stops.find((st) => st.kind === "castle");
+      if (!gate) continue;
+      const d = Math.hypot(gate.x - here.x, gate.y - here.y);
+      if (!best || d < best.d) best = { x: gate.x, y: gate.y, d };
+    }
+    return best;
+  }
+
+  // The castle road, for the fork once the castle calls
+  castleOption() {
+    const castle = this.nearestCastle();
+    const here = this.state.current_position;
+    return {
+      x: castle?.x ?? here.x,
+      y: castle?.y ?? here.y,
+      castle: true,
+      featured: true,
+      kind: "castle",
+      distance: 0,
+      name: "The Castle",
+      hint: "the dungeon run, the journey's finale",
+      icon: "icon_door",
+      color: 0x4b3a6b,
+    };
+  }
+
+  // Off to the castle: walk if the road is there and short, otherwise a banner-carrying eagle
+  // flies the traveler over; with no castle anywhere near, the dungeon opens right here.
+  // open(stop) is called on arrival.
+  goToCastle(open) {
+    const here = this.state.current_position;
+    const castle = this.nearestCastle();
+    if (!castle) return open({ x: here.x, y: here.y, kind: "castle", category_id: null, inPlace: true });
+    if (castle.x === here.x && castle.y === here.y) return open(this.describe(here.x, here.y));
+    const found = findRoute(this.world, this.grid, here, castle);
+    if (found && found.route.length <= 30 && !found.gates.length && canAfford(found.needs, this.tools)) {
+      this.closeUp(false);
+      return this.travelTo(castle.x, castle.y);
+    }
+    this.onNotice?.("The castle calls: an eagle swoops down and carries you to its gate.");
+    this.closeUp(false);
+    this.flyTo(castle.x, castle.y, () => open(this.describe(castle.x, castle.y) || { x: castle.x, y: castle.y, kind: "castle", category_id: null }));
+  }
+
+  // Fly the traveler to (x, y) in a long arc, the camera following
+  flyTo(x, y, done) {
+    this.moving = true;
+    const tx = x * TILE + TILE / 2, ty = y * TILE + TILE / 2 - 3;
+    const sx = this.traveler.x, sy = this.traveler.y;
+    const height = Math.min(220, 60 + Math.hypot(tx - sx, ty - sy) * 0.3);
+    this.cameras.main.startFollow(this.traveler, true, 0.12, 0.12);
+    this.traveler.setFrame(2);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: Math.min(2600, 900 + Math.hypot(tx - sx, ty - sy) * 2),
+      ease: "Sine.easeInOut",
+      onUpdate: (tw) => {
+        const t = tw.getValue();
+        this.traveler.setPosition(sx + (tx - sx) * t, sy + (ty - sy) * t - Math.sin(Math.PI * t) * height);
+        this.travelerShadow.setPosition(sx + (tx - sx) * t, sy + (ty - sy) * t + 9).setScale(1 - 0.6 * Math.sin(Math.PI * t));
+      },
+      onComplete: () => {
+        this.travelerShadow.setScale(1);
+        this.cameras.main.stopFollow();
+        this.centerOnTraveler(true);
+        this.moving = false;
+        this.state.current_position = { x, y };
+        this.onLog?.("move", { data: { tiles: Math.round(Math.hypot(x - sx / TILE, y - sy / TILE)), cannon: true } });
+        this.drawGlows();
+        this.onChange?.();
+        done();
+      },
+    });
+  }
+
   // ---------- camera / input ----------
 
   centerOnTraveler(animate = true) {
@@ -1107,7 +1278,46 @@ export default class GameScene extends Phaser.Scene {
   // Whole-number zoom steps keep the pixel art crisp
   zoomBy(step) {
     const cam = this.cameras.main;
-    cam.setZoom(Phaser.Math.Clamp(Math.round(cam.zoom) + step, 2, 6));
+    this.overviewOn = false;
+    this.userZoom = Phaser.Math.Clamp(Math.round(cam.zoom) + step, 2, 6);
+    cam.setZoom(this.userZoom);
+  }
+
+  // The zoom the group walks at: the starting one, or whatever they last picked with + / -
+  playZoom() {
+    return this.userZoom ?? this.defaultZoom();
+  }
+
+  // At a fork: pull out (in whole steps, never below 2x, where the drawn map still fills the
+  // view) to fit the traveler and every road on offer, so the room sees where each one goes.
+  // Heading off zooms back in (closeUp). ?camera=follow keeps the close view (the map tests
+  // tap tiles by position).
+  overview(points) {
+    if (FOLLOW_ONLY || !points?.length || this.moving || !this.cameras?.main) return;
+    const cam = this.cameras.main;
+    let x0 = this.traveler.x, x1 = x0, y0 = this.traveler.y, y1 = y0;
+    for (const p of points) {
+      const px = p.x * TILE + TILE / 2, py = p.y * TILE + TILE / 2;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px);
+      y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    const pad = TILE * 3;
+    y1 += TILE * 3; // room for the fork panel along the bottom
+    const { width, height } = this.scale;
+    const fit = Math.min(width / (x1 - x0 + pad * 2), height / (y1 - y0 + pad * 2));
+    const zoom = Phaser.Math.Clamp(Math.floor(fit), 2, this.playZoom());
+    this.overviewOn = true;
+    cam.stopFollow();
+    cam.pan((x0 + x1) / 2, (y0 + y1) / 2, 650, "Sine.easeInOut", true);
+    if (zoom !== cam.zoom) cam.zoomTo(zoom, 650, "Sine.easeInOut", true);
+  }
+
+  closeUp(pan = true) {
+    if (!this.overviewOn) return;
+    this.overviewOn = false;
+    const cam = this.cameras.main;
+    if (pan) cam.pan(this.traveler.x, this.traveler.y, 450, "Sine.easeInOut", true);
+    if (cam.zoom !== this.playZoom()) cam.zoomTo(this.playZoom(), 450, "Sine.easeInOut", true);
   }
 
   setupInput() {

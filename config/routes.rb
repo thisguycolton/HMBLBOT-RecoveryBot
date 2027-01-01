@@ -72,6 +72,8 @@ Rails.application.routes.draw do
   get "deck_links/:code", to: "deck_links#show"
   get "deck_links/:code/live", to: "deck_links#live"
   get "topicificator_links/:code", to: "topicificator_links#show"
+  # The ACID QUEST window run from HostDeck: the hosts' commands, and what it's showing
+  get "quest_links/:code", to: "quest_links#show"
   resources :site_notices, only: :index
   # Account settings > App info: app builds out and their release notes (AppRelease)
   get "app_info", to: "app_info#show"

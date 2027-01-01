@@ -6,6 +6,8 @@ __mkdir(__out, { recursive: true });
 process.chdir(__out);
 const W = new URL("../../../app/javascript/quest/world", import.meta.url).pathname;
 const { default: World, SAFE_RADIUS } = await import(`${W}/world.js`);
+// TERRAIN=1 checks the older terrain; new journeys use the latest
+const TERRAIN = Number(process.env.TERRAIN || 2);
 const { CASTLE_TOWN_GAP } = await import(`${W}/settlements.js`);
 const { carveBranch, DIRS, key, parse } = await import(`${W}/paths.js`);
 import { writePng } from "./png.mjs";
@@ -16,7 +18,7 @@ const R = 120;
 let towns = 0, castles = 0, widths = new Map(), carveOk = 0, carveTry = 0;
 
 for (let seed = 1; seed <= 100; seed++) {
-  const world = new World(seed);
+  const world = new World(seed, TERRAIN);
   // safe zone: nothing blocking
   for (let y = -SAFE_RADIUS; y <= SAFE_RADIUS; y++) for (let x = -SAFE_RADIUS; x <= SAFE_RADIUS; x++) {
     if (Math.hypot(x, y) > SAFE_RADIUS) continue;
@@ -48,7 +50,7 @@ for (let seed = 1; seed <= 100; seed++) {
   // river widths: horizontal runs of water
   for (let y = -R; y <= R; y += 3) { let run = 0; for (let x = -R; x <= R; x++) { if (world.cell(x, y).water) run++; else { if (run) widths.set(run, (widths.get(run) || 0) + 1); run = 0; } } }
   // determinism
-  const w2 = new World(seed);
+  const w2 = new World(seed, TERRAIN);
   for (let i = 0; i < 200; i++) { const x = ((i * 37) % 200) - 100, y = ((i * 91) % 200) - 100; const a = world.cell(x, y), b = w2.cell(x, y); check(a.level === b.level && a.water === b.water && (a.part?.part) === (b.part?.part), `seed ${seed}: not deterministic at ${x},${y}`); }
   // carve smoke test from spawn
   let s = seed; const rng = () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x6d2b79f5), ((s ^ (s >>> 13)) >>> 0) / 4294967296);
@@ -63,7 +65,7 @@ console.log(fails.length ? `FAILURES (${fails.length}):\n` + fails.slice(0, 15).
 
 // overview for a few seeds
 for (const seed of [1, 42, 777]) {
-  const world = new World(seed), N = 240, S = 2;
+  const world = new World(seed, TERRAIN), N = 240, S = 2;
   writePng(`world_${seed}.png`, N * S, N * S, (px, py) => {
     const x = Math.floor(px / S) - N / 2, y = Math.floor(py / S) - N / 2, c = world.cell(x, y);
     if (x === 0 && y === 0) return [255, 0, 0];

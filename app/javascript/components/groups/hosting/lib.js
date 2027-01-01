@@ -111,7 +111,7 @@ export const INTRO_TITLE = "Before we begin";
 
 // What a section can be shown for (a section's "Only when today's activity is"): the activity
 // kinds, with the three kinds of reading as one
-export const ACTIVITY_CONDITIONS = [["reading", "A reading"], ["topics", "Topicificator"], ["speaker", "Speaker"], ["meditation", "Meditation"], ["other", "Something else"]];
+export const ACTIVITY_CONDITIONS = [["reading", "A reading"], ["topics", "Topicificator"], ["speaker", "Speaker"], ["meditation", "Meditation"], ["acid_quest", "ACID QUEST"], ["other", "Something else"]];
 export const conditionOf = (kind) => (["reading", "daily", "my_reading"].includes(kind) ? "reading" : kind);
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -243,7 +243,7 @@ export function activityLabel(activity) {
     const last = activity.topics?.[activity.topics.length - 1];
     return last ? `Topic: ${last.title}` : activity.topic_set_name || "Topicificator";
   }
-  const kind = { reading: "", daily: "", speaker: "Speaker", meditation: "Meditation", other: "" }[activity.kind] ?? "";
+  const kind = { reading: "", daily: "", speaker: "Speaker", meditation: "Meditation", acid_quest: "ACID QUEST", other: "" }[activity.kind] ?? "";
   const title = [activity.book_title, activity.title].filter(Boolean).join(": ");
   return kind ? (activity.title ? `${kind}: ${activity.title}` : kind) : title || "Reading / activity";
 }

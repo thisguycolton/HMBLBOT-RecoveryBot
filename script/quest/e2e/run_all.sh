@@ -16,10 +16,13 @@ run() {
   grep -q 'all invariants hold\|max obstacles on one branch: 1' <<<"$out" && grep 'invariants\|obstacles\|closest\|crowded' <<<"$out"
 }
 run world_invariants.mjs
+TERRAIN=1 run world_invariants.mjs   # older journeys keep their terrain
 run path_rules.mjs
+TERRAIN=1 run path_rules.mjs
 run tools_unit.mjs
 run phase2_unit.mjs
+run voice_unit.mjs
 node find_seeds.mjs >/dev/null 2>&1   # finds a reachable town and castle for obstacles_help_towns
 (cd ../../.. && SENTRY_DSN= bin/rails runner script/quest/e2e/ensure_admin.rb) >/dev/null 2>&1   # local test admin
-for t in core_loop encounters tools_merchant_ghost_cannon obstacles_help_towns categories tool_merge phase2 topicificator_admin tale; do run "$t.mjs"; done
+for t in core_loop encounters tools_merchant_ghost_cannon obstacles_help_towns categories tool_merge phase2 voice_tiles dungeon topicificator_admin tale; do run "$t.mjs"; done
 exit $status

@@ -9,6 +9,7 @@ import { chromium } from "playwright-core";
 const W = 1200, H = 800;
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = [];
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
 page.on("console", (m) => m.type() === "error" && !/quill|vite-dev\/\?token|ERR_CONNECTION_REFUSED|ERR_FAILED/.test(m.text()) && errors.push("console: " + m.text()));
@@ -40,10 +41,18 @@ async function load(state) {
 // let cards finish popping in before a screenshot
 const shot = async (path) => { await page.waitForTimeout(350); await page.screenshot({ path }); };
 const forkRows = () => page.$$eval(".quest-fork-row", (r) => r.map((x) => x.innerText.replace(/\s+/g, " ")));
-const pick = async (label) => { const rows = await forkRows(); const i = rows.findIndex((r) => r.includes(label)); await page.keyboard.press(String(i + 1)); return i; };
+// Crossroads Chorus shows two roads; "M" shows them all
+const allRoads = async () => { if (await page.$('.quest-fork-actions button:has-text("More roads")')) { await page.keyboard.press("m"); await page.waitForTimeout(100); } };
+const pick = async (label) => { await allRoads(); const rows = await forkRows(); const i = rows.findIndex((r) => r.includes(label)); await page.keyboard.press(String(i + 1)); return i; };
 const hud = async () => Object.fromEntries(await page.$$eval('[data-quest="items"] .quest-resource', (s) => s.map((x) => [x.title, Number(x.innerText)])));
 const stage = () => page.textContent('[data-quest="cardStage"]');
 const state = () => page.evaluate(async (id) => (await (await fetch(`/api/v1/quest_sessions/${id}`)).json()).game_state, session.id);
+// regular stops open on a topic; the dial comes up from "Not this one? Different topic"
+const openDial = async () => {
+  await page.waitForSelector(".quest-path-title:has-text('Choose your path')", { timeout: 8000 });
+  await page.click('button:has-text("Not this one? Different topic")');
+  await page.waitForSelector(".quest-dial", { timeout: 8000 });
+};
 const finish = async () => { await page.click('button:has-text("Continue the journey")'); await page.waitForSelector('[data-quest="fork"]:not([hidden])'); };
 
 await login();
@@ -68,7 +77,7 @@ await load({ ...base, grid: cross() });
 await page.waitForSelector('[data-quest="fork"]:not([hidden])');
 ok((await hud()).Courage === 0, `HUD shows Courage / Connection / Hope: ${JSON.stringify(await hud())}`);
 await page.keyboard.press("1");
-await page.waitForSelector(".quest-dial", { timeout: 8000 });
+await openDial();
 const dial = await page.$$eval(".quest-dial .quest-choice strong", (b) => b.map((x) => x.innerText));
 ok(dial.length === 4 && /Safe/.test(dial[0]) && /Curious/.test(dial[1]) && /Risky/.test(dial[2]) && /Chaos/.test(dial[3]), `four approaches: ${dial.join(" | ")}`);
 ok(/earns Courage/.test(await stage()), "risky options say they earn Courage");
@@ -87,7 +96,7 @@ ok(!afterCurious.Courage, "a curious share earns no Courage");
 
 console.log("safe");
 await page.keyboard.press("1");
-await page.waitForSelector(".quest-dial");
+await openDial();
 await page.keyboard.press("1");
 await page.waitForSelector(".quest-path-title:has-text('Choose a topic')", { timeout: 8000 });
 const safe = await page.$$eval(".quest-choice strong", (b) => b.map((x) => x.innerText));
@@ -102,7 +111,7 @@ await page.waitForSelector('[data-quest="fork"]:not([hidden])');
 
 console.log("risky");
 await page.keyboard.press("1");
-await page.waitForSelector(".quest-dial");
+await openDial();
 await page.keyboard.press("3");
 await page.waitForSelector(".quest-path-title:has-text('Choose your path')", { timeout: 8000 });
 ok(/The road chose this one/.test(await stage()), "risky: the road's topic, take it or pass");
@@ -114,7 +123,7 @@ ok((await hud()).Courage === 1, `risky share earns Courage: ${JSON.stringify(awa
 
 console.log("chaos");
 await page.keyboard.press("1");
-await page.waitForSelector(".quest-dial");
+await openDial();
 await page.keyboard.press("4");
 await page.waitForSelector(".quest-lens-prompt", { timeout: 8000 });
 ok(true, `chaos goes straight to a random lens: ${await page.textContent(".quest-lens-name")}`);
@@ -129,7 +138,7 @@ await load({ ...base, coins: 3, grid: cross(), history: [
 await page.waitForSelector('[data-quest="fork"]:not([hidden])');
 ok((await hud()).Courage === 2, "resources persist with the journey");
 await page.keyboard.press("1");
-await page.waitForSelector(".quest-dial");
+await openDial();
 await page.click('button:has-text("Revisit an earlier topic")');
 await page.waitForSelector(".quest-path-title:has-text('Return to a topic')");
 const earlier = await page.$$eval(".quest-choice", (b) => b.map((x) => x.innerText.replace(/\s+/g, " ")));
@@ -164,6 +173,7 @@ await load({ ...base, grid: {
   "-1,0": { type: "path" }, "-2,0": { type: "path" }, "-3,0": { type: "topic", kind: "campfire", visited: false },
 } });
 await page.waitForSelector('[data-quest="fork"]:not([hidden])');
+await allRoads();
 const gateRows = await forkRows();
 ok(gateRows.filter((r) => /locked gate/.test(r)).length === 2, `fork warns about locked gates: ${gateRows.join(" | ")}`);
 await shot("p2-7-gates-map.png");
@@ -195,6 +205,7 @@ await load({ ...base, seed: 777, current_position: { x: -14, y: 23 }, grid: {
   "-14,24": { type: "path", axis: "v" }, "-14,25": { type: "path", axis: "v" }, "-14,26": { type: "topic", kind: "campfire", visited: false },
 } });
 await page.waitForSelector('[data-quest="fork"]:not([hidden])');
+await allRoads();
 const fogRows = await forkRows();
 ok(fogRows.some((r) => /\?\?\?.*Hidden in the fog/.test(r)), `fork shows the fogged stop as ???: ${fogRows.join(" | ")}`);
 ok(!fogRows.some((r) => /ghost/i.test(r)), "the fog hides what the stop is");
@@ -208,6 +219,7 @@ await shot("p2-11-fog-lifted.png");
 
 console.log("quest complete");
 page.once("dialog", (d) => d.accept());
+await page.click('[data-quest="guideMenuButton"]');
 await page.click('button:has-text("End journey")');
 await page.waitForSelector('[data-quest="summary"]:not([hidden])', { timeout: 8000 });
 const summary = await page.textContent('[data-quest="summaryBody"]');
@@ -234,7 +246,7 @@ await load({ ...base, grid: cross(), resources: { courage: 3, connection: 1, hop
 await page.waitForSelector('[data-quest="fork"]:not([hidden])');
 await shot("p2-13-mobile-hud.png");
 await page.keyboard.press("1");
-await page.waitForSelector(".quest-dial");
+await openDial();
 await shot("p2-14-mobile-dial.png");
 
 console.log("errors:", errors.length ? errors : "none");

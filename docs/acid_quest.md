@@ -26,7 +26,8 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
 
 - **Journeys** use a Topicificator topic set (chosen at "New journey").
 - **The road forks**: panel listing the nearest reachable stops with deterministic place names
-  ("Willow Pasture · Gratitude"); pick with 1–4 or tap the map.
+  ("Willow Pasture · Gratitude"); pick with 1–4 or tap the map. Now Crossroads Chorus: two roads
+  with call words (see Voice tiles).
 - **Topic card** (`quest/ui/topic_flow.js`): the topic is the headline; "Choose your path" offers
   three sharing lenses (at least one gentle). "Different topic" stays in the topic's category.
   Quiet 3-minute timer ("The journey continues…", chime off by default). Keyboard: 1–3, P, Space, Enter.
@@ -43,8 +44,9 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
   to any path/stop in view, over obstacles; one shot), town houses/wells/castles (castles lean
   12 Steps; wells give a tool).
 - **Tools** (`quest/tools.js`): boat/pickaxe/axe/rope each have 1–5 uses (5 rarest); each
-  obstacle crossed uses one; duplicates merge (capped at 5); legendary tools never wear out.
-  Spirit Lantern uses unlock "Someone else shares" (otherwise hidden). 9-slot toolbar with
+  obstacle crossed uses one (rivers and cliffs never need one: the room can build a Bridge or
+  Climb of Voices, and a boat or rope is only the quick way over); duplicates merge (capped at 5); legendary tools never wear out.
+  Spirit Lantern lights the fog farther for a few stops ("Someone else shares" is always offered). 9-slot toolbar with
   durability bars; legendaries glint.
 - **Help**: when every reachable stop is blocked, "Ask for help" opens by itself — a wandering
   merchant (default) or call a friend (`?help=friend`) trades a tool for a story.
@@ -55,6 +57,16 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
   big smooth plateaus/basins (3 levels), bending rivers 1–4 tiles wide, towns (well, 3–6 houses,
   gardens, connecting paths), castles far from towns, an 8-tile safe zone at spawn. Player paths
   are windy random walks (8–13 tiles), 2 tiles apart, stops 3+ tiles apart.
+  **Terrain versions** (`game_state.terrain`, `TERRAIN` in `world/terrain.js`, `ROADS` in
+  `world/paths.js`; missing = 1, so older journeys keep their map): new journeys use 2, with
+  tighter landforms (more cliffs) and more rivers, roads of 13–19 tiles, stops 6+ tiles apart,
+  rivers and cliffs on the way more often left for a Bridge / Climb of Voices, towns searched
+  harder for flat ground.
+  **Camera**: at every fork `GameScene#overview` pulls out (whole zoom steps, never below 2x) to
+  fit the traveler and every road on offer; walking zooms back in (`closeUp`) to the play zoom
+  (the start zoom or the last + / -). `?camera=follow` turns the overview off; the map tests
+  that tap tiles by screen position use it. `TERRAIN=1` runs
+  `world_invariants` / `path_rules` on the old terrain.
 - **Art**: ClassicRPG sheet (`quest/assets/classic_rpg.png`) plus a generated supplement
   (`classic_rpg_extra.png/json`, tool/item icons in `quest/assets/icons/`) built by
   `python3 script/quest/build_extra_tiles.py` (stdlib only; rerun after editing it).
@@ -188,6 +200,83 @@ Bootstrap Topicificator admin pages were replaced by one React app in the curren
 - Remaining Bootstrap pages (groups, meetings, polls, hostificators, books, icons, admin users,
   game server docs, Devise screens) are still to be moved to React + the current styles.
 - Not built: gates opened by a condition or by spending Courage (the user chose room vote only).
+
+## Voice tiles (Zoom screenshare)
+
+Decisions made with the user (2026-12-31): the game is played over Zoom with the Guide sharing
+their screen; the room plays by voice and the Guide taps what they hear. No narrator (no
+text-to-speech) for now, and no speech recognition (on Zoom the Guide's browser only hears the
+Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj7DtGfYu1
+
+- **The dial is optional.** Regular stops open straight on a Curious topic. "Not this one?
+  Different topic" opens the Safe / Curious / Risky / Chaos dial (`showDial`), with "Back to the
+  topic". Curious from the dial draws a different topic from the same category.
+- **Crossroads Chorus** (`ui/fork_panel.js`, pure rules in `quest/chorus.js`): the fork puts two
+  roads to the room (nearest open ones; a `featured` road, the opening Echo Canyon, always makes
+  the cut), each with a big call word (`callWords`: first word of the place name, else another
+  word of the name or hint; fog roads get MIST/HAZE...). "Tie" (T) takes the gentler road
+  (`GENTLENESS` in `encounters.js`); "More roads" (M) shows all.
+- **"Someone else shares"** is always on the share screen (say "Lantern", key L). The Spirit
+  Lantern now lights the fog farther around the traveler (`LANTERN_LIFT`) and wears one use per stop.
+- **Whole-room tiles** (`ui/voice_tiles.js`, mixed into `TopicFlow`; art in
+  `build_extra_tiles.py`: `canyon`, `planks`, `lighthouse_*`, `vane_*`, white icons
+  `icon_echo/bridge/lighthouse/vane/sun/cloud/rain/storm/fog`):
+  - **Echo Canyon** (`echo`, always the first stop of a new journey, `OPENING_KIND`): everyone says
+    one word; the Guide taps Echo (Space) per voice. Only a ripple shows; no words, no count stored.
+  - **Bridge of Voices** (`bridge`) and its hiking twin **Climb of Voices** (`climb`): never
+    rolled as stops. `GameScene.travelTo` opens one (`onCrossing`, `QuestApp#openCrossing`) when
+    the chosen route crosses a river (`ford`) or a steep cliff (`climb`); `VOICE_CROSSINGS` in
+    `world/paths.js`, and `needsFor` no longer counts boats or ropes. A gentle library topic;
+    every voice, a pass included, lays a plank / moves the hiking pick a foothold up
+    (`BRIDGE_PLANKS` = 5), drawn on a canvas with the map's own tiles and walk frames (`ui/tile_scenes.js`: planks drop
+    in and the traveler walks over; the traveler climbs to each foothold under the pick). Built, the whole river
+    crossing becomes `bridge` (the cliff step `ladder`) and the group walks on; "Row across with
+    the boat" / "Climb with the rope" spends the tool instead; "Find another road" leaves it.
+    Logged as a `round` plus an `obstacle` entry with `item: "voices"`. Older journeys may still
+    hold a `bridge` stop, which plays as before (built: the river gives a tool).
+  - **Lighthouse** (`lighthouse`, can be gated): a normal topic stop with a lamp meter; with
+    `LIGHTHOUSE_VOICES` (3) shares it lights (`grid[k].lit`) and lifts the fog `LIGHTHOUSE_REACH` tiles.
+  - **Weather Vane** (`vane`): the room calls a weather word, the Guide taps the most heard
+    (`WEATHER`); `game_state.weather = { kind, left }` lasts `WEATHER_STOPS` stops, drawn as a CSS
+    sky over the map (`.quest-sky-*`) and a HUD chip. Sunny also lifts the fog a little farther.
+- **Logging**: a finished whole-room tile is one `round` log entry (new `QuestLogEntry` kind) with
+  the tile and, for the vane, the weather picked / for the bridge whether it was built. Nothing
+  about who spoke. Echo and Bridge rounds add Connection, the Vane adds Hope, shares at the
+  lighthouse add Connection (`resources.js`, mirrored in `JourneyStats`, which also reports
+  `rounds_together`). Tales describe rounds as the whole party acting together.
+- Tests: `voice_unit.mjs` (Node) and `voice_tiles.mjs` (browser; `CHROME_PATH=` runs it with a
+  Chromium build). Other suites were updated for the optional dial and two-road forks.
+
+## The castle dungeon, pacing, intro and HostDeck (2026-12-31)
+
+- **Pacing for a 30-45 minute meeting** (`quest/dungeon.js`, pure): `state.play_seconds` counts
+  while the page is visible (`QuestApp#startClock`, every 5s; HUD shows `Nm`). From
+  `CASTLE_CALL_MINUTES` (22) the fork always offers "The Castle" (`castleCalling`,
+  `GameScene#castleOption`). The journey can run short or long: from `SHORT_RUN_AFTER_MINUTES` (32)
+  the door suggests the short run (3 rooms) over the full run (6).
+- **Skip to the castle** (Guide ▾ menu, Shift+C, or HostDeck): `GameScene#goToCastle` walks to the
+  nearest castle gate if the road is short and open, else an eagle flies the party there; with no
+  castle nearby the dungeon opens where they stand (`inPlace`).
+- **Six rooms** (`ROOMS`; `ui/dungeon_flow.js` `DungeonRun`, scenes in `ui/dungeon_scenes.js`,
+  8x5 tile canvases): Portcullis (voices raise the gate), Torches (voices light a mural), Rune
+  Door (Simon-says: the room calls back the glowing runes, keys 1-4, R repeats), Sleeping Dragon
+  (tiptoe past with a share each), Scales (would-you-rather: the room weighs two coins, W), the
+  Knight (each voice weakens him until he turns into the treasure chest). N skips a room; the
+  finale gives a legendary tool and 3 coins, then End journey or Keep exploring. A room is logged
+  as a `round` with `encounter: "dungeon"` and `data.room`; `state.dungeon` keeps the run (resumes).
+- **Intro** (`ui/tutorial.js`): five 10-second slides (welcome, fork, share, together, castle)
+  open on a fresh journey (`state.intro_seen`; `localStorage.questIntro = "off"` turns it off,
+  which the browser tests do) and from Guide ▾ > How to play. Space/→ next, ← back, Esc skips.
+- **HostDeck**: the activity kind `acid_quest` (`HostingSession::ACTIVITY_KINDS`, `AcidQuest` in
+  `hosting/Activity.jsx`). "Open the game to share" opens `/game/game?live=CODE` (the session's
+  code). The game (`quest/live_link.js`) polls `GET /api/quest_links/:code?status=` every 1.5s
+  (`Api::QuestLinksController`): it sends what it shows (screen, title, minutes, the labels of
+  the visible buttons of the intro / card / summary / fork, `QuestApp#remoteStatus`), kept in
+  `activity.quest_window` by one `jsonb_set` without a version bump (`HostingSession#quest_window!`)
+  so the hosts' 3s ping brings it; and gets `activity.quest_commands` (last 20, ids), running those
+  newer than when it opened (`QuestApp#remoteCommand`). The deck's buttons send act `quest` with
+  `data.op` click (value = place, name = label; matched again by label) / voice / castle / intro / end.
+  Test: `script/quest/e2e/hostdeck_remote.mjs` after `hostdeck_seed.rb` (dev database).
 
 ## Phase 3: AI on free tiers (built; live once keys are set)
 

@@ -1087,10 +1087,385 @@
             grid-template-columns: repeat(2, 1fr);
           }
         }
+
+        /* ---------- voice tiles: big words a Zoom room can read and shout ---------- */
+        .quest-fork { width: min(380px, calc(100% - 28px)); }
+
+        .quest-call-word {
+          font: 22px Silkscreen, monospace;
+          letter-spacing: 1px;
+          color: var(--q-accent);
+          text-shadow: 2px 2px 0 var(--q-ink);
+          line-height: 1.1;
+        }
+
+        .quest-fork-actions,
+        .quest-fork-actions .quest-link { font-size: 14px; }
+
+        .quest-fork-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 14px;
+          padding: 0 4px;
+        }
+
+        .quest-big-ask {
+          font: 20px/1.3 "Pixelify Sans", system-ui, sans-serif;
+          color: #fff;
+          margin: 4px 0 6px;
+          text-shadow: 2px 2px 0 var(--q-ink);
+        }
+
+        .quest-tile-count {
+          font: 14px Silkscreen, monospace;
+          color: var(--q-accent);
+          text-align: center;
+          margin: 8px 0 4px;
+          min-height: 1.2em;
+        }
+
+        /* Echo Canyon: a ring per voice spreads out from the middle */
+        .quest-echo {
+          position: relative;
+          height: 120px;
+          margin: 10px 0 0;
+          overflow: hidden;
+          border-radius: 6px;
+          background:
+            linear-gradient(90deg, #945848 0 14%, transparent 14% 86%, #945848 86%),
+            linear-gradient(90deg, #d17f6b 0 22%, transparent 22% 78%, #d17f6b 78%),
+            linear-gradient(180deg, #2b2440, #5c3841);
+          box-shadow: inset 0 0 0 2px var(--q-ink);
+        }
+
+        .quest-echo-core,
+        .quest-echo-ring {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          border-radius: 50%;
+          transform: translate(-50%, -50%);
+        }
+
+        .quest-echo-core { width: 10px; height: 10px; background: var(--q-accent); }
+
+        .quest-echo-ring {
+          width: 12px;
+          height: 12px;
+          border: 3px solid var(--q-accent);
+          animation: quest-echo 1.6s ease-out forwards;
+        }
+
+        @keyframes quest-echo {
+          to { width: 260px; height: 260px; opacity: 0; border-width: 1px; }
+        }
+
+        /* Bridge of Voices: drawn with the map's own tiles on a canvas, shown at a whole-number scale */
+        .quest-bridge {
+          display: block;
+          width: 448px;
+          max-width: 100%;
+          margin: 8px auto 0;
+          image-rendering: pixelated;
+          box-shadow: 0 0 0 3px var(--q-ink);
+        }
+
+        .quest-bridge.is-built { box-shadow: 0 0 0 3px var(--q-ink), 0 0 0 6px var(--q-accent); }
+        .quest-bridge.quest-cliff { width: 224px; }
+        .quest-bridge.quest-dungeon-scene { width: 384px; }
+
+        /* The Guide menu: the controls only the person running the game needs */
+        .quest-guide { position: relative; }
+
+        .quest-guide-menu {
+          position: absolute;
+          right: 0;
+          top: calc(100% + 6px);
+          z-index: 40;
+          display: grid;
+          min-width: 220px;
+          padding: 6px;
+        }
+
+        .quest-guide-menu button {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 12px;
+          padding: 8px 10px;
+          color: #fff;
+          background: none;
+          border: 0;
+          border-radius: 4px;
+          text-align: left;
+          font: 14px "Pixelify Sans", system-ui, sans-serif;
+          cursor: pointer;
+        }
+
+        .quest-guide-menu button:hover,
+        .quest-guide-menu button:focus-visible { background: rgba(255, 255, 255, .12); }
+        .quest-guide-menu small { opacity: .6; font-size: 11px; }
+
+        /* The one-minute intro: huge, high-contrast slides for a shared screen */
+        .quest-tut {
+          position: absolute;
+          inset: 0;
+          z-index: 60;
+          display: flex;
+          flex-direction: column;
+          background: radial-gradient(ellipse at 50% 30%, #3b3f8e 0%, #1a1830 70%);
+          color: #fff;
+        }
+
+        .quest-tut-progress { height: 8px; background: rgba(255, 255, 255, .12); }
+        .quest-tut-bar { height: 100%; width: 0; background: var(--q-accent); }
+
+        .quest-tut-body {
+          flex: 1;
+          display: grid;
+          place-items: center;
+          padding: 20px;
+          overflow: hidden;
+        }
+
+        .quest-tut-slide {
+          display: grid;
+          justify-items: center;
+          gap: 10px;
+          max-width: 980px;
+          text-align: center;
+          animation: quest-tut-in .45s ease-out;
+        }
+
+        @keyframes quest-tut-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+        .quest-tut-title {
+          margin: 14px 0 4px;
+          font: 700 clamp(30px, 5vw, 58px) "Silkscreen", "Pixelify Sans", system-ui, sans-serif;
+          letter-spacing: .02em;
+          color: var(--q-accent);
+          text-shadow: 3px 3px 0 var(--q-ink);
+        }
+
+        .quest-tut-line {
+          margin: 0;
+          font: clamp(20px, 2.8vw, 32px) "Pixelify Sans", system-ui, sans-serif;
+          line-height: 1.3;
+        }
+
+        .quest-tut-visual { display: grid; place-items: center; min-height: 200px; }
+
+        .quest-tut-canvas {
+          display: block;
+          width: min(560px, 80vw);
+          image-rendering: pixelated;
+          box-shadow: 0 0 0 4px var(--q-ink), 0 0 0 8px rgba(255, 255, 255, .15);
+        }
+
+        .quest-tut-map { display: grid; gap: 14px; justify-items: center; }
+
+        .quest-tut-zoom {
+          display: grid;
+          grid-template-columns: repeat(3, 110px);
+          gap: 6px;
+        }
+
+        .quest-tut-tile {
+          display: grid;
+          place-items: center;
+          height: 62px;
+          background: #2b2a44;
+          border: 2px solid #46446a;
+          border-radius: 6px;
+          font: 14px "Silkscreen", system-ui, sans-serif;
+        }
+
+        .quest-tut-tile.is-guide { background: #4b3a6b; border-color: var(--q-accent); line-height: 1.1; }
+        .quest-tut-tile.is-guide small { display: block; font: 11px "Pixelify Sans", system-ui, sans-serif; opacity: .8; }
+
+        .quest-tut-bubble {
+          font-style: normal;
+          padding: 2px 10px;
+          background: #fff;
+          color: var(--q-ink);
+          border-radius: 10px;
+          animation: quest-tut-talk 1.6s ease-in-out infinite;
+        }
+
+        @keyframes quest-tut-talk { 0%, 100% { transform: scale(.7); opacity: .4; } 50% { transform: scale(1.1); opacity: 1; } }
+
+        .quest-tut-fork { display: flex; align-items: center; gap: 28px; }
+
+        .quest-tut-word {
+          padding: 14px 24px;
+          font: 700 clamp(28px, 4vw, 48px) "Silkscreen", system-ui, sans-serif;
+          background: #2b2a44;
+          border: 3px solid #46446a;
+          border-radius: 8px;
+          transition: transform .2s, background .2s;
+        }
+
+        .quest-tut-word.is-shouted { transform: scale(1.18); background: #4a5bb8; border-color: var(--q-accent); }
+
+        .quest-tut-count {
+          width: 80px;
+          font: 700 64px "Silkscreen", system-ui, sans-serif;
+          color: var(--q-accent);
+        }
+
+        .quest-tut-count.is-go { transform: scale(1.3); }
+
+        .quest-tut-card {
+          width: 360px;
+          padding: 0 0 16px;
+          background: #3949a3;
+          border: 4px solid var(--q-ink);
+          border-radius: 8px;
+          box-shadow: 6px 6px 0 rgba(0, 0, 0, .35);
+        }
+
+        .quest-tut-card-head { margin: 0; padding: 8px; background: #8e4ec6; font: 16px "Silkscreen", system-ui, sans-serif; }
+        .quest-tut-card-topic { margin: 18px 0; font: 700 40px "Pixelify Sans", system-ui, sans-serif; }
+        .quest-tut-card-row { display: flex; justify-content: center; gap: 12px; }
+
+        .quest-tut-chip {
+          padding: 8px 18px;
+          background: #e8573f;
+          border: 3px solid var(--q-ink);
+          font: 18px "Silkscreen", system-ui, sans-serif;
+        }
+
+        .quest-tut-chip-pass { background: transparent; border-color: rgba(255, 255, 255, .5); }
+
+        .quest-tut-foot {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 10px;
+          padding: 14px 20px 18px;
+        }
+
+        .quest-tut-dots { display: flex; gap: 8px; margin-right: auto; }
+        .quest-tut-dots span { width: 12px; height: 12px; background: rgba(255, 255, 255, .2); border: 2px solid var(--q-ink); }
+        .quest-tut-dots .is-on { background: var(--q-accent); }
+        .quest-tut-dots .is-done { background: rgba(255, 255, 255, .6); }
+
+        @media (prefers-reduced-motion: reduce) {
+          .quest-tut-slide, .quest-tut-bubble { animation: none; }
+        }
+
+        /* Castle dungeon: a little door per room, gold once through */
+        .quest-dungeon-map {
+          display: flex;
+          justify-content: center;
+          gap: 6px;
+          margin: 4px 0 8px;
+        }
+
+        .quest-pip {
+          display: grid;
+          place-items: center;
+          width: 34px;
+          padding: 4px 0 2px;
+          border: 2px solid var(--q-ink);
+          background: #2a2440;
+          opacity: .55;
+        }
+
+        .quest-pip img { width: 16px; height: 16px; image-rendering: pixelated; }
+        .quest-pip small { font-size: 9px; color: #d8d2ee; }
+        .quest-pip.is-short { opacity: 1; }
+        .quest-pip.is-here { opacity: 1; box-shadow: 0 0 0 2px var(--q-accent); }
+        .quest-pip.is-done { opacity: 1; background: #8a6a1c; }
+
+        .quest-rune-keys {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          align-items: center;
+          gap: 6px;
+          margin: 8px 0;
+        }
+
+        .quest-rune-keys .quest-choice { width: auto; min-width: 110px; }
+
+        /* Lighthouse: three lamps, one per voice on the topic */
+        .quest-lighthouse {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin: 0 0 10px;
+        }
+
+        .quest-lamps { display: flex; gap: 6px; flex: none; }
+
+        .quest-lamp {
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: #3d3a4e;
+          box-shadow: 0 0 0 2px var(--q-ink);
+        }
+
+        .quest-lamp.is-lit {
+          background: var(--q-accent);
+          box-shadow: 0 0 0 2px var(--q-ink), 0 0 12px 2px rgba(255, 213, 65, .7);
+        }
+
+        /* Weather Vane */
+        .quest-weather { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+        .quest-weather .quest-choice strong { font-size: 18px; }
+
+        .quest-weather-picked {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          margin: 6px 0 10px;
+          font: 26px Silkscreen, monospace;
+          color: var(--q-accent);
+          text-shadow: 2px 2px 0 var(--q-ink);
+        }
+
+        .quest-weather-picked img { width: 48px; height: 48px; image-rendering: pixelated; }
+
+        /* The sky over the map after a Weather Vane (pointer events pass through) */
+        .quest-sky {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          transition: background-color 1s;
+        }
+
+        .quest-sky-sunny { background: radial-gradient(circle at 80% 0%, rgba(255, 230, 140, .35), rgba(255, 200, 90, .08) 60%); }
+        .quest-sky-cloudy { background: rgba(70, 76, 98, .22); }
+        .quest-sky-foggy { background: linear-gradient(180deg, rgba(225, 228, 238, .38), rgba(225, 228, 238, .18)); }
+
+        .quest-sky-rainy,
+        .quest-sky-stormy {
+          background-image: repeating-linear-gradient(105deg, transparent 0 14px, rgba(200, 220, 255, .35) 14px 15px, transparent 15px 31px);
+          background-size: 62px 62px;
+          animation: quest-rain .45s linear infinite;
+        }
+
+        .quest-sky-rainy { background-color: rgba(40, 70, 120, .18); }
+        .quest-sky-stormy { background-color: rgba(20, 22, 50, .34); animation: quest-rain .3s linear infinite, quest-lightning 9s steps(1) infinite; }
+
+        @keyframes quest-rain { to { background-position: -12px 62px; } }
+
+        @keyframes quest-lightning {
+          0%, 61%, 63%, 100% { background-color: rgba(20, 22, 50, .34); }
+          62% { background-color: rgba(240, 240, 255, .35); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .quest-sky, .quest-echo-ring { animation: none !important; }
+        }
       </style>
 
       <div class="quest-root" id="quest-root">
         <div class="quest-stage" data-quest="stage"></div>
+        <div class="quest-sky" data-quest="sky" hidden></div>
 
         <form class="quest-panel quest-window" data-quest="loginScreen" data-quest-action="submit->login" hidden>
           <h1>The Acid Quest</h1>
@@ -1132,9 +1507,16 @@
               me</button>
             <button class="quest-btn quest-btn-secondary" type="button" data-quest="helpButton"
               data-quest-action="click->openHelp">Ask for help</button>
-            <button class="quest-btn quest-btn-secondary" type="button"
-              data-quest-action="click->openSessions">Journeys</button>
-            <button class="quest-btn" type="button" data-quest-action="click->endJourney">End journey</button>
+            <div class="quest-guide">
+              <button class="quest-btn" type="button" data-quest="guideMenuButton" data-quest-action="click->toggleGuideMenu"
+                aria-haspopup="true">Guide &#9662;</button>
+              <div class="quest-guide-menu quest-window" data-quest="guideMenu" hidden>
+                <button type="button" data-quest-action="click->howToPlay">How to play <small>1-minute intro</small></button>
+                <button type="button" data-quest-action="click->skipToCastle">Skip to the castle <small>Shift+C</small></button>
+                <button type="button" data-quest-action="click->openSessions">Journeys</button>
+                <button type="button" data-quest-action="click->endJourney">End journey</button>
+              </div>
+            </div>
           </div>
           <div class="quest-fork quest-window" data-quest="fork" hidden></div>
           <div class="quest-toast quest-window" data-quest="toast" role="status" hidden></div>

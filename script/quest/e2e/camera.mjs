@@ -7,9 +7,10 @@ process.chdir(__out);
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 const seeds = JSON.parse(fs.readFileSync("seeds.json", "utf8"));
-const W = 1200, H = 800, BASE = "http://localhost:3000/game/game";
+const W = 1200, H = 800, BASE = "http://localhost:3000/game/game?camera=follow";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const ok = (c, m) => console.log(c ? "  ✓" : "  ✗ FAIL:", m);

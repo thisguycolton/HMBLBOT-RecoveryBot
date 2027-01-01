@@ -135,5 +135,21 @@
 "icon_open_road": 133,
 "icon_pickaxe": 134,
 "icon_axe": 135,
-"icon_rope": 136
+"icon_rope": 136,
+"canyon": 137,
+"planks": 138,
+"lighthouse_dark": 139,
+"lighthouse_lit_0": 140,
+"lighthouse_lit_1": 141,
+"vane_0": 142,
+"vane_1": 143,
+"icon_sun": 144,
+"icon_cloud": 145,
+"icon_rain": 146,
+"icon_storm": 147,
+"icon_fog": 148,
+"icon_bridge": 149,
+"icon_lighthouse": 150,
+"icon_vane": 151,
+"icon_echo": 152
 }

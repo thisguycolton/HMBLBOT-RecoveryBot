@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 const W = 1200, H = 800, BASE = "http://localhost:3000/game/game";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = [], draws = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("response", async (r) => {
@@ -42,6 +43,7 @@ await page.click(`.quest-session-open:has-text("${code}")`);
 await page.waitForSelector('[data-quest="fork"]:not([hidden])', { timeout: 8000 });
 
 async function open(label) {
+  if (await page.$('.quest-fork-actions button:has-text("More roads")')) await page.keyboard.press("m"); // Crossroads Chorus shows two
   const rows = await page.$$eval(".quest-fork-row", (r) => r.map((x) => x.innerText));
   await page.keyboard.press(String(rows.findIndex((r) => r.includes(label)) + 1));
   await page.waitForSelector('[data-quest="modal"]:not([hidden])', { timeout: 8000 });
@@ -64,7 +66,11 @@ ok(/Fellowship/.test(h.label) && /icon_follow/.test(h.icon), "header shows the c
 ok((await lensIcons()).every((i) => /icon_follow/.test(i)), "lens tiles show the category icon");
 await page.screenshot({ path: "k1-lenses.png" });
 draws.length = 0;
-for (let i = 0; i < 4; i++) { await page.click('button:has-text("Different topic")'); await page.waitForTimeout(500); }
+// "Not this one? Different topic" opens the dial; Curious (Enter) draws another from the category
+for (let i = 0; i < 4; i++) {
+  await page.click('button:has-text("Different topic")'); await page.waitForSelector(".quest-dial");
+  await page.keyboard.press("Enter"); await page.waitForSelector(".quest-path-title:has-text('Choose your path')"); await page.waitForTimeout(300);
+}
 ok(draws.length === 4 && draws.every((d) => d.asked === "4" && d.got.every((c) => c === 4)), `different topic stays in the category: ${JSON.stringify(draws)}`);
 await page.click('[data-quest-action="click->closeModal"]'); await page.waitForTimeout(500);
 
