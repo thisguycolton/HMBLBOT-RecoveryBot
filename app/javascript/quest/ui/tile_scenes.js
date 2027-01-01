@@ -1,4 +1,5 @@
 import { F, XF } from "../world/tiles";
+import { buildSheet, lookKey, sheetIndex, HEAD } from "../look";
 import sheetUrl from "../assets/classic_rpg.png";
 import extraUrl from "../assets/classic_rpg_extra.png";
 
@@ -55,8 +56,25 @@ export function loop(canvas, draw) {
   return stop;
 }
 
+// Party play: the Guide's look for the traveler, and the first few party members, who stand or
+// walk beside the traveler in these scenes (the Guide first). Set by QuestApp.
+let sceneLooks = { traveler: null, party: [] };
+const lookSheets = new Map();
+export const SCENE_PARTY = 3;
+export function setSceneLooks({ traveler = sceneLooks.traveler, party = sceneLooks.party } = {}) {
+  sceneLooks = { traveler, party: (party || []).slice(0, SCENE_PARTY) };
+}
+const sheetFor = (rpg, look) => {
+  if (!look || look.plain) return null;
+  const k = lookKey(look);
+  if (!lookSheets.has(k)) lookSheets.set(k, buildSheet(rpg, look));
+  return lookSheets.get(k);
+};
+
 export function painter(ctx, { rpg, extra }) {
   return {
+    // how many party members walk with the traveler in a scene
+    partySize: () => sceneLooks.party.length,
     rpg(n, x, y) {
       ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
     },
@@ -64,13 +82,18 @@ export function painter(ctx, { rpg, extra }) {
       const n = XF(name);
       ctx.drawImage(extra, (n % 16) * TILE, Math.floor(n / 16) * TILE, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
     },
-    // the traveler's sheet frames face left; flip for walking right
-    sprite(n, x, y, flip = false) {
-      if (!flip) return this.rpg(n, x, y);
+    // the traveler's sheet frames face left; flip for walking right. who: -1 the traveler (in the
+    // Guide's look), 0.. a party member
+    sprite(n, x, y, flip = false, who = -1) {
+      const sheet = sheetFor(rpg, who < 0 ? sceneLooks.traveler : sceneLooks.party[who]);
+      const src = sheet && sheetIndex(n) >= 0 ? sheet : rpg;
+      const sx = src === rpg ? n * TILE : sheetIndex(n) * TILE;
+      const head = src === rpg ? 0 : HEAD; // a look's frames have headroom for tall hair
+      if (!flip) return ctx.drawImage(src, sx, 0, TILE, TILE + head, Math.round(x), Math.round(y) - head, TILE, TILE + head);
       ctx.save();
-      ctx.translate(Math.round(x) + TILE, Math.round(y));
+      ctx.translate(Math.round(x) + TILE, Math.round(y) - head);
       ctx.scale(-1, 1);
-      ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+      ctx.drawImage(src, sx, 0, TILE, TILE + head, 0, 0, TILE, TILE + head);
       ctx.restore();
     },
     px(color, x, y, w = 1, h = 1) {
@@ -151,6 +174,14 @@ export function bridgeScene(canvas, total) {
     // the traveler waits on the near bank, then walks over once the bridge is whole
     let moving = false;
     if (builtAt != null && (still || t - builtAt > DROP_MS + 250)) moving = still ? (walker.pos = endX, false) : stepToward(walker, endX, dt, WALK_SPEED);
+    // the party waits on the bank beside the road, then follows the traveler over, a step apart
+    for (let k = p.partySize(); k >= 1; k--) {
+      const fx = Math.max(0, walker.pos - 13 * k);
+      const fy = roadY + [0, -8, 8, 16][k];
+      if (walker.pos <= 0.01) p.sprite(F.walk.side[1], fx, fy, true, k - 1);
+      else if (moving && fx > 0) p.sprite(walkFrame(F.walk.side, t + k * 90), fx, fy, true, k - 1);
+      else p.sprite(walker.pos >= endX ? F.walk.down[1] : F.walk.side[1], fx, fy, walker.pos < endX, k - 1);
+    }
     if (moving) p.sprite(walkFrame(F.walk.side, t), walker.pos, roadY, true);
     else if (walker.pos >= endX) p.sprite(F.walk.down[1], walker.pos, roadY);
     else p.sprite(F.walk.side[1], walker.pos, roadY, true);
@@ -260,6 +291,114 @@ export function cliffScene(canvas, total) {
       if (n > count) cutAt = performance.now();
       count = n;
       if (count >= total && builtAt == null) builtAt = performance.now();
+    },
+    stop,
+  };
+}
+
+// Echo Canyon: the traveler stands on the road between two rock walls. Each voice sends a chunky
+// pixel ring out; where it meets a wall it knocks a little dust loose and a fainter ring comes
+// back off that wall (drawn from the traveler's mirror image behind it, the way a real echo
+// travels), breaking up into a dither as it fades.
+export const ECHO_COLS = 8;
+export const ECHO_ROWS = 4;
+const RING_SPEED = 46; // px per second
+const RING_LIFE = 1.7; // seconds
+const BLOCK = 2; // the rings' pixel size
+
+// the blocks of a ring of radius r around (cx, cy), snapped to the pixel grid
+function ringBlocks(cx, cy, r) {
+  const out = new Map();
+  const steps = Math.max(12, Math.ceil((2 * Math.PI * r) / BLOCK));
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const x = Math.round((cx + Math.cos(a) * r) / BLOCK) * BLOCK;
+    const y = Math.round((cy + Math.sin(a) * r) / BLOCK) * BLOCK;
+    out.set(`${x},${y}`, [x, y]);
+  }
+  return [...out.values()];
+}
+
+// fading by dropping blocks in a fixed pattern (all, then every other, then one in four)
+const keepBlock = (x, y, fade) => (fade < 0.45 ? true : fade < 0.75 ? ((x + y) / BLOCK) % 2 === 0 : (x / BLOCK) % 2 === 0 && (y / BLOCK) % 2 === 0);
+
+export function echoScene(canvas) {
+  const left = 2 * TILE, right = (ECHO_COLS - 2) * TILE; // the walls' inner faces
+  const road = 3; // the road's column
+  const cx = road * TILE + TILE / 2, cy = 2 * TILE + 4; // the traveler's head
+  let waves = []; // when each voice rang out
+  let dust = [];
+
+  const stop = loop(canvas, (ctx, t, art) => {
+    const p = painter(ctx, art);
+    const still = reducedMotion();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let r = 0; r < ECHO_ROWS; r++) {
+      for (let c = 0; c < ECHO_COLS; c++) {
+        const x = c * TILE, y = r * TILE;
+        const wall = c < 2 || c >= ECHO_COLS - 2;
+        if (wall && r === 0) {
+          p.rpg(F.grass[c % F.grass.length], x, y);
+          p.rpg(F.lip.M, x, y);
+        } else if (wall) {
+          p.rpg(F.face, x, y);
+        } else {
+          p.rpg(F.grass[(r * 3 + c) % F.grass.length], x, y);
+          if (c === road) p.rpg(F.dirt.TB, x, y);
+        }
+      }
+    }
+    // shade along the foot of each wall, and a few stones on the canyon floor
+    for (let y = TILE; y < ECHO_ROWS * TILE; y += 2) {
+      p.px("rgba(20, 12, 28, .35)", left, y, 2, 1);
+      p.px("rgba(20, 12, 28, .35)", right - 2, y, 2, 1);
+    }
+    p.rpg(F.rocks[0], (road + 2) * TILE, 3 * TILE);
+    p.rpg(F.plants[1], (road + 1) * TILE, 0);
+
+    const now = performance.now();
+    waves = waves.filter((w0) => (now - w0) / 1000 < RING_LIFE);
+    for (const w0 of waves) {
+      const age = (now - w0) / 1000;
+      const r = still ? 10 : age * RING_SPEED;
+      const fade = age / RING_LIFE;
+      // going out: the part of the ring still inside the canyon
+      for (const [x, y] of ringBlocks(cx, cy, r)) {
+        if (x < left || x >= right || y < 0 || y >= ECHO_ROWS * TILE) continue;
+        if (keepBlock(x, y, fade)) p.px(fade < 0.5 ? "#f2f2f0" : "#f7d9a0", x, y, BLOCK, BLOCK);
+      }
+      if (still) continue;
+      // coming back off each wall it has reached: fainter, a step further along the fade
+      for (const [wall, mirror] of [[left, 2 * left - cx], [right, 2 * right - cx]]) {
+        if (r < Math.abs(wall - cx)) continue;
+        for (const [x, y] of ringBlocks(mirror, cy, r)) {
+          if (x < left || x >= right || y < 0 || y >= ECHO_ROWS * TILE) continue;
+          if (keepBlock(x, y, Math.min(1, fade + 0.3))) p.px("#c7b8ff", x, y, BLOCK, BLOCK);
+        }
+        // the wall sheds a little dust the moment the sound hits it
+        const key = `${w0}:${wall}`;
+        if (!dust.some((d) => d.key === key)) {
+          for (let i = 0; i < 3; i++) dust.push({ key, x: wall === left ? left + 1 + i * 2 : right - 3 - i * 2, y: TILE + ((w0 / 7 + i * 11) % 30), t0: now + i * 60 });
+        }
+      }
+    }
+    dust = dust.filter((d) => now - d.t0 < 700);
+    for (const d of dust) {
+      const s = Math.max(0, now - d.t0) / 1000;
+      p.px("#a0785a", d.x, d.y + s * s * 60, 1, 1);
+    }
+
+    // the party stands beside the traveler
+    for (let k = Math.min(p.partySize(), 2); k >= 1; k--) p.sprite(F.walk.down[1], road * TILE + 14 * k, 2 * TILE - 2 + (k % 2) * 3, false, k - 1);
+    // the traveler faces the room, with a little lift on each call
+    const lift = waves.some((w0) => now - w0 < 140) && !still ? -1 : 0;
+    p.sprite(F.walk.down[1], road * TILE, 2 * TILE - 4 + lift);
+  });
+
+  return {
+    voice() {
+      waves.push(performance.now());
     },
     stop,
   };

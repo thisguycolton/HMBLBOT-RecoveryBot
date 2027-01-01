@@ -81,13 +81,20 @@ const SCREEN_NAMES = { login: "Sign in in the game window", journeys: "Pick or s
 function AcidQuest({ center, live, activity, act, size }) {
   const [copied, setCopied] = useState(false);
   const href = `/game/game${center.link?.code ? `?live=${encodeURIComponent(center.link.code)}` : ""}`;
-  const open = () => window.open(href, "acid-quest", "popup,width=1280,height=800");
+  const open = () => window.open(href, "acid-quest", "popup,width=800,height=800");
   const copy = () => copyText(`${window.location.origin}${href}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   const win = activity.quest_window;
   const serverNow = live.server_now ? Date.parse(live.server_now) : Date.now();
   const connected = !!win?.at && serverNow - Date.parse(win.at) < QUEST_WINDOW_AWAY_MS;
   const send = (op, extra = {}) => act("quest", { data: { op, ...extra } });
   const inGame = connected && !["login", "journeys"].includes(win.screen);
+  // party play: people watching make a character on their phone and walk behind the traveler
+  const [invited, setInvited] = useState(false);
+  const joinUrl = inGame && win.code ? `${window.location.origin}/q/${win.code}` : null;
+  const copyInvite = () => copyText(
+    `🎲 ACID QUEST: we're going on a quest together! Watch the shared screen and shout a word when the road forks. ` +
+    `Want to walk along? Make a little pixel character on your phone and join the party: ${joinUrl} (journey code ${win.code}). It's optional, no account needed.`,
+  ).then(() => { setInvited(true); setTimeout(() => setInvited(false), 1500); });
   const buttons = inGame ? win.buttons || [] : [];
   const steps = [
     ["Open the game", "in its own window (below), start a New journey and share that window in Zoom. Run it from here."],
@@ -136,6 +143,12 @@ function AcidQuest({ center, live, activity, act, size }) {
           </div>
         ) : (
           <p className="mt-1.5 text-xs text-slate-500 dark:text-neutral-400">The real game, in its own window to share in Zoom. Once it's open, whatever it's showing comes up here, and you can press its buttons from here.</p>
+        )}
+        {joinUrl && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 text-sm dark:border-neutral-800">
+            <span className="text-slate-600 dark:text-neutral-300">Party: {win.party || 0} joined · code <span className="font-mono font-semibold">{win.code}</span></span>
+            <button type="button" className={`${quietButton} !px-2.5 !py-1 !text-xs`} onClick={copyInvite} data-testid="quest-copy-invite">{invited ? <><ClipboardCheck className="size-3.5" /> Copied</> : <><Clipboard className="size-3.5" /> Copy invite for chat</>}</button>
+          </div>
         )}
       </div>
 

@@ -121,6 +121,11 @@ export function portcullisScene(canvas, total) {
       ctx.rect(0, door.y, W, H);
       ctx.clip();
       const moving = done && walker.pos > 14.5 && walker.pos < 55.9;
+      // the party files in behind the traveler
+      for (let k = p.partySize(); k >= 1; k--) {
+        const fy = walker.pos + 13 * k;
+        if (fy < H) p.sprite(moving ? walkFrame(F.walk.up, t + k * 90) : F.walk.up[1], door.x + 8 + [0, -9, 9, 0][k], fy, false, k - 1);
+      }
       p.sprite(moving ? walkFrame(F.walk.up, t) : F.walk.up[1], door.x + 8, walker.pos);
       ctx.restore();
     }

@@ -28,6 +28,8 @@ class Api::QuestLinksController < ApplicationController
     text = ->(v, n) { v.to_s.squish.first(n).presence }
     {
       "screen" => text.call(raw["screen"], 20), "title" => text.call(raw["title"], 160), "minutes" => raw["minutes"].to_i.clamp(0, 999),
+      # the journey's join code, so the hosts can paste the party invite in the chat
+      "code" => raw["code"].to_s.upcase.gsub(/[^A-Z0-9]/, "").first(8).presence, "party" => raw["party"].to_i.clamp(0, 999),
       "buttons" => Array(raw["buttons"]).first(MAX_BUTTONS).map { |b| text.call(b, 60) || "…" },
     }.compact
   rescue JSON::ParserError

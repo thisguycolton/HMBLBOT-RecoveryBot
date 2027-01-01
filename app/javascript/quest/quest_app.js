@@ -9,6 +9,13 @@ import ForkPanel from "./ui/fork_panel";
 import DungeonRun from "./ui/dungeon_flow";
 import Tutorial from "./ui/tutorial";
 import LiveLink from "./live_link.js";
+import Party, { inviteUrl } from "./party.js";
+import Creator from "./ui/creator.js";
+import { normalizeLook, buildSheet, sheetIndex, WALK_FRAMES, HEAD } from "./look.js";
+import { PARTY_ON_MAP } from "./game_scene";
+import { setSceneLooks, sheets } from "./ui/tile_scenes";
+import TestRoom from "./ui/test_room";
+import QRCode from "qrcode";
 import { castleCalling } from "./dungeon.js";
 import { renderSummary, copySummary } from "./ui/journey_summary";
 import sheetUrl from "./assets/classic_rpg.png";
@@ -65,12 +72,25 @@ export default class QuestApp {
 
     this.log = new JourneyLog((url, opts) => this.api(url, opts));
     this.fork = new ForkPanel(this.el.fork, { iconUrl, hex, onPick: (o) => this.headFor(o) });
-    this.tutorial = new Tutorial(this.el.hud, { onClose: () => setTimeout(() => this.showFork(), 300) });
+    this.tutorial = new Tutorial(this.el.hud, { onClose: () => setTimeout(() => this.showFork(), 300), invite: () => this.inviteBox(true) });
     // a click anywhere else closes the Guide menu
     document.addEventListener("click", (e) => {
       if (this.el.guideMenu && !this.el.guideMenu.hidden && !e.target.closest?.(".quest-guide")) this.closeGuideMenu();
     });
     document.addEventListener("keydown", (e) => this.handleKey(e));
+    // the bug test room: Option/Alt+Shift+T, the Guide menu, or ?testroom=1
+    this.testRoom = new TestRoom({
+      getLook: () => this.state?.look || this.deviceLook(),
+      onClose: () => setSceneLooks({ traveler: this.state?.look || null, party: this.sceneParty || [] }),
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.code !== "KeyT" || !e.shiftKey || !e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.testRoom.open) this.testRoom.close();
+      else this.openTestRoom();
+    }, true);
+    if (new URLSearchParams(window.location.search).has("testroom")) setTimeout(() => this.openTestRoom(), 0);
     // Leaving or backgrounding the page: send what hasn't been saved yet
     window.addEventListener("pagehide", () => this.saveOnExit());
     document.addEventListener("visibilitychange", () => document.hidden && this.saveOnExit());
@@ -262,6 +282,10 @@ export default class QuestApp {
       scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
       scene: [],
     });
+    // the Guide's character: this journey's, else the one saved on this device or the account
+    this.state.look ??= this.deviceLook();
+    setSceneLooks({ traveler: this.state.look, party: [] });
+    this.loadAccountLook();
     this.game.scene.add("GameScene", GameScene, true, {
       state: this.state,
       sheetUrl,
@@ -290,10 +314,165 @@ export default class QuestApp {
     const fresh = !this.state.history?.length && !this.state.intro_seen && !introOff;
     this.game.events.once("ready", () => setTimeout(() => (fresh ? this.howToPlay() : this.showFork()), 800));
     this.startClock();
+    // party play: people watching join from their phone at /q/CODE
+    this.party?.stop();
+    this.party = new Party({ api: (url, opts) => this.api(url, opts), sessionId: session.id, onUpdate: (party) => this.partyUpdated(party) });
+  }
+
+  // ---------- characters and party play (look.js, party.js, ui/creator.js) ----------
+
+  deviceLook() {
+    try { return normalizeLook(JSON.parse(localStorage.getItem("questLook") || "null")); } catch { return null; }
+  }
+
+  async loadAccountLook() {
+    try {
+      const r = await this.api("/api/quest_look");
+      this.signedIn = !!r.signed_in;
+      const saved = normalizeLook(r.look);
+      if (saved && !this.state.look) this.useLook(saved);
+    } catch {}
+  }
+
+  useLook(look) {
+    this.state.look = look;
+    setSceneLooks({ traveler: look });
+    this.scene?.setTravelerLook(look);
+  }
+
+  openTestRoom() {
+    this.closeGuideMenu();
+    this.testRoom.show();
+  }
+
+  // Guide menu > My character
+  openCreator() {
+    this.closeGuideMenu();
+    if (!this.scene || this.scene.moving || !this.el.modal.hidden) return;
+    this.fork.hide();
+    this.scene.locked = true;
+    this.flow?.close();
+    this.flow = null;
+    this.el.modal.hidden = false;
+    this.el.modalBadge.style.background = "#8c3fbf";
+    this.el.modalBadge.classList.remove("quest-card-head-dark");
+    this.el.modalIcon.src = iconUrl("icon_heart");
+    this.el.modalCategory.textContent = "Your character";
+    const box = document.createElement("div");
+    this.el.cardStage.replaceChildren(box);
+    this.creator = new Creator(box, {
+      look: this.state.look || { s: 0, h: 0, y: 1, o: 1, a: 0 },
+      title: "Make the traveler yours. The party follows you.",
+      signedIn: this.signedIn,
+      doneLabel: "Walk on as this character",
+      onCancel: () => this.closeModal(),
+      onDone: ({ look, save }) => {
+        this.useLook(look);
+        try { localStorage.setItem("questLook", JSON.stringify(look)); } catch {}
+        if (save && this.signedIn) this.api("/api/quest_look", { method: "PUT", body: { look } }).catch(() => {});
+        this.save();
+        this.creator?.close();
+        this.closeModal();
+      },
+    });
+  }
+
+  partyUpdated(party) {
+    const members = party.members;
+    const shown = members.slice(-PARTY_ON_MAP);
+    this.scene?.setParty(shown, { more: members.length - shown.length, names: party.names });
+    this.sceneParty = members.slice(0, 3).map((m) => m.look);
+    setSceneLooks({ party: this.sceneParty });
+    const forkUp = this.syncPartyFork();
+    this.fork.setVotes(forkUp ? party.counts : {});
+    if (this.el.partyCount) this.el.partyCount.textContent = members.length ? ` \u00b7 ${members.length}` : "";
+    if (this.inviteOpen) this.renderInvite();
+  }
+
+  // tell the party's phones which fork is on screen (its call words), or that none is
+  syncPartyFork() {
+    const party = this.party;
+    if (!party) return null;
+    const forkUp = (!this.el.fork.hidden && this.fork.forkId) || null;
+    if (forkUp !== (party.sentFork ?? null)) {
+      party.sentFork = forkUp;
+      party.setFork(forkUp ? { id: forkUp, words: this.fork.words } : null);
+    }
+    return forkUp;
+  }
+
+  // The QR code and link to join; `small` for the corner of the intro
+  inviteBox(small = false) {
+    const code = this.session?.join_code;
+    if (!code) return null;
+    const url = inviteUrl(code);
+    const qr = document.createElement("div");
+    qr.className = "quest-qr";
+    QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#14101e", light: "#ffffff" } }).then((svg) => (qr.innerHTML = svg)).catch(() => {});
+    const p = (text, cls) => Object.assign(document.createElement("p"), { className: cls || "", textContent: text });
+    const box = document.createElement("div");
+    box.className = small ? "quest-tut-join" : "quest-invite";
+    const words = document.createElement("div");
+    if (small) words.append(p("Join the party from your phone: scan this, or go to"), p(url.replace(/^https?:\/\//, ""), "quest-invite-link"));
+    else words.append(p("Watching on Zoom? Join the party from your phone. Scan this, or go to:"), p(url.replace(/^https?:\/\//, ""), "quest-invite-link"), p("Journey code", "quest-muted"), p(code, "quest-invite-code"));
+    box.append(qr, words);
+    return box;
+  }
+
+  // Guide menu > Invite the party: the QR code, who's in, and the Guide's controls
+  openInvite() {
+    this.closeGuideMenu();
+    if (!this.scene || !this.el.modal.hidden) return;
+    this.fork.hide();
+    this.scene.locked = true;
+    this.flow?.close();
+    this.flow = null;
+    this.el.modal.hidden = false;
+    this.el.modalBadge.style.background = "#2c8c9c";
+    this.el.modalBadge.classList.remove("quest-card-head-dark");
+    this.el.modalIcon.src = iconUrl("icon_flag");
+    this.el.modalCategory.textContent = "The party";
+    this.inviteOpen = true;
+    this.renderInvite();
+  }
+
+  renderInvite() {
+    if (this.el.modal.hidden) { this.inviteOpen = false; return; }
+    const party = this.party;
+    const btn = (label, cls, onClick) => Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label, onclick: onClick });
+    const list = document.createElement("ul");
+    list.className = "quest-party-list";
+    for (const m of party?.members || []) {
+      const li = document.createElement("li");
+      const face = Object.assign(document.createElement("canvas"), { width: 16, height: 16 + HEAD });
+      sheets().then(({ rpg }) => face.getContext("2d").drawImage(buildSheet(rpg, m.look), sheetIndex(WALK_FRAMES.down[1]) * 16, 0, 16, 16 + HEAD, 0, 0, 16, 16 + HEAD));
+      li.append(face, Object.assign(document.createElement("span"), { textContent: m.nickname }), btn("Remove", "quest-link", () => party.remove(m.id)));
+      list.append(li);
+    }
+    const count = party?.members.length || 0;
+    const p = (text, cls) => Object.assign(document.createElement("p"), { className: cls || "", textContent: text });
+    const foot = document.createElement("div");
+    foot.className = "quest-card-foot";
+    foot.append(
+      btn(party?.open === false ? "Open joining" : "Close joining", "quest-btn quest-btn-secondary", () => party?.setOpen(party.open === false)),
+      btn(party?.names ? "Hide name tags" : "Show name tags", "quest-btn quest-btn-secondary", () => party?.setNames(!party.names)),
+      btn("Back to the map", "quest-btn", () => { this.inviteOpen = false; this.closeModal(); }),
+    );
+    if (!this.inviteStatic) this.inviteStatic = this.inviteBox(false);
+    this.el.cardStage.replaceChildren(...[
+      this.inviteStatic || p("Start a journey to invite the party."),
+      p(count ? `In the party: ${count}` + (count > PARTY_ON_MAP ? ` (the newest ${PARTY_ON_MAP} walk behind you)` : "") : "Nobody has joined yet. It's optional: people can just watch and talk.", "quest-muted"),
+      list,
+      party?.open === false ? p("Joining is closed.", "quest-muted") : null,
+      foot,
+    ].filter(Boolean));
   }
 
   destroyGame() {
     clearInterval(this.clock);
+    this.party?.stop();
+    this.party = null;
+    this.inviteStatic = null;
     this.flow?.close();
     if (this.el.sky) this.el.sky.hidden = true;
     if (this.game) {
@@ -489,10 +668,12 @@ export default class QuestApp {
     if (castleCalling(this.minutes(), this.state.dungeon)) options.unshift(this.scene.castleOption());
     this.fork.show(options);
     this.scene.overview(options);
+    this.syncPartyFork();
   }
 
   headFor(option) {
     this.fork.hide();
+    this.syncPartyFork();
     if (option.castle) return this.skipToCastle();
     this.log.add("fork", { data: { options: this.fork.options.length } });
     const before = this.scene.state.current_position;
@@ -1020,7 +1201,7 @@ export default class QuestApp {
     const panel = this.remotePanel();
     const heading = panel.el?.querySelector("h1, h2, h3, .quest-fork-title, .quest-tile-count, .quest-card-category");
     const title = panel.screen === "card" ? [this.el.modalCategory.textContent, heading?.textContent].filter(Boolean).join(" · ") : heading?.textContent;
-    return { screen: panel.screen, title: title || "", minutes: this.minutes(), buttons: this.remoteButtons(panel).map(QuestApp.buttonLabel) };
+    return { screen: panel.screen, title: title || "", minutes: this.minutes(), buttons: this.remoteButtons(panel).map(QuestApp.buttonLabel), code: this.session?.join_code || "", party: this.party?.members.length || 0 };
   }
 
   remoteCommand({ op, index, label }) {

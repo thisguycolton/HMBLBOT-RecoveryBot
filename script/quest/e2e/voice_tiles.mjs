@@ -86,7 +86,7 @@ ok(/On three, say the one you want|Say the word/.test(await page.textContent('[d
 await page.screenshot({ path: "v0-fork-chorus.png" });
 
 await pick("Echo Canyon");
-ok(await page.$(".quest-echo"), "Echo Canyon card");
+ok(await page.$(".quest-echo-scene"), "Echo Canyon card, drawn in pixels");
 for (let i = 0; i < 4; i++) { await page.keyboard.press(" "); await page.waitForTimeout(120); }
 ok(/4 echoes/.test(await stage()), "Space counts a voice (4 echoes)");
 await page.screenshot({ path: "v1-echo.png" });

@@ -278,6 +278,45 @@ Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj
   `data.op` click (value = place, name = label; matched again by label) / voice / castle / intro / end.
   Test: `script/quest/e2e/hostdeck_remote.mjs` after `hostdeck_seed.rb` (dev database).
 
+## Characters and party play (2027-01-01)
+
+- **Looks** (`quest/look.js`, pure + canvas): a look is `{s,h,y,o,a}` (skin, hair color, hair
+  style, outfit, accessory; `LOOK_PARTS` counts, mirrored in `QuestPartyMember::LOOK_PARTS`).
+  `buildSheet(rpg, look)` recolors the traveler's 9 walk frames of classic_rpg.png row 0 into a
+  144x16 canvas (hair rows / body rows found from the head's top) and draws the accessory.
+  `ui/creator.js` is the picker (walking preview, Random, ready-made looks, swatches).
+- **The Guide's character**: Guide ▾ > My character. Kept in `game_state.look`, localStorage
+  `questLook`, and on the account (`users.quest_look`, `GET/PUT /api/quest_look`) when signed in
+  and ticked. `GameScene#setTravelerLook` adds the sheet as a texture with its own anims; card
+  scenes draw it through `setSceneLooks` in `ui/tile_scenes.js` (the Guide always first).
+- **Party** (`quest_party_members`; polling, no Action Cable): people watching open `/q/CODE`
+  (`GameController#join`, `entrypoints/quest_join.js` -> `quest/join_app.js`), make a character
+  and a nickname and join (`Api::QuestPartiesController`: show/join/vote/leave by join code + a
+  random token kept in localStorage `questParty:CODE`). The Guide's game (`quest/party.js`) POSTs
+  `/api/v1/quest_sessions/:id/party` every 2s with open/names/the fork on screen (an id + its call
+  words) and gets the members (`here`: seen in the last 2 minutes) and vote counts for that fork.
+  The newest 8 (`PARTY_ON_MAP`) walk behind the traveler in a trail (`GameScene#setParty`,
+  `stepParty`); up to 3 show in card scenes (bridge, echo, portcullis). Votes are advisory: counts
+  show beside the roads (`ForkPanel#setVotes`). Guide ▾ > Invite the party shows the QR code
+  (npm `qrcode`), who's in (Remove), Close joining and Name tags (off by default). The intro shows
+  the QR code in its corner. HostDeck gets the code in `quest_window` and "Copy invite for chat".
+  Members are deleted when the journey completes or after a day (`QuestSession#prune_party!`).
+  Test: `script/quest/e2e/party.mjs`; `test/controllers/api/quest_parties_controller_test.rb`.
+- **The creator** is a step-by-step wizard (Start, Face, Hair, Outfit, Hat, Extras). A look is now
+  `{s,h,y,o,a,e,w,x,l,i,t,u}`: also eye color, outfit style, extra color, lenses, eye shape, hat
+  and hat color. 25 hair styles (`hair_art.js`), 22 hats with their own row (`hat_art.js`; brimmed
+  hats tuck the hair under them, toppers sit on the hairline, `HAT_FIT` in `look.js`), glasses
+  with frame and lens colors. New options go at the end of each list so saved looks keep working.
+- **Bug test room** (`ui/test_room.js`): Option/Alt+Shift+T, Guide ▾ > Test room, or
+  `/game/game?testroom=1` (works before signing in, and on phones with the on-screen pad). Walk
+  the character round a field in four directions, edit it or roll a random one, add a party of
+  three, and play every card scene and dungeon room with buttons standing in for the voices.
+  Touches no journey and nothing on the server.
+- **Phones and iPads** (touch screens, `pointer: coarse`, end of `_styles.html.erb`): every button
+  is at least 44 px, keyboard hints (wrap them in `keyHint("Space")` from `ui/topic_flow.js`, or
+  class `quest-key`) and the numbered choice badges hide, and panels fit a 390 px screen. The
+  800x800 Zoom window is unchanged.
+
 ## Phase 3: AI on free tiers (built; live once keys are set)
 
 Decisions with the user: no paid Claude key. Use free tiers - Google Gemini and OpenRouter's
