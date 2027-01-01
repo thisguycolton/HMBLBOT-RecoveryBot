@@ -171,10 +171,10 @@ export const ACCESSORY_ART = {
     down: [[5, ".........FF....."], [6, "........FWGF...."], [7, "........F.GF...."], [8, ".........FF....."], [9, "...........F...."], [10, "...........F...."]],
     side: [[4, ".....FF........."], [5, "....FWGF........"], [6, "....F.GF........"], [7, ".....FF........."], [8, ".......F........"], [9, ".......F........"]],
   },
-  // thin round frames, pale lenses with a glint; the eye's color shows through
+  // round frames with white lenses; the eye's color (I) and a dark pupil (k) look out through them
   "Round glasses": {
-    down: [[5, ".....FF..FF....."], [6, "...FFWGFFWGFF..."], [7, "....FG.FF.GF...."], [8, "....FG.FF.GF...."], [9, ".....FF..FF....."]],
-    side: [[4, ".....FF........."], [5, "....FWGFFFF....."], [6, "....F.GF........"], [7, "....F.GF........"], [8, ".....FF........."]],
+    down: [[5, "....FF....FF...."], [6, "...FGGFFFFGGF..."], [7, "...FGIF..FIGF..."], [8, "...FGkF..FkGF..."], [9, "....FF....FF...."]],
+    side: [[4, ".....FF........."], [5, "....FGGFFFF....."], [6, "....FIGF........"], [7, "....FkGF........"], [8, ".....FF........."]],
   },
   Shades: {
     down: [[5, ".....FF..FF....."], [6, "...FFWFFFWFFF..."], [7, "....FFFFFFFF...."], [8, ".....FF..FF....."]],

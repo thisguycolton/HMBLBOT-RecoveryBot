@@ -200,7 +200,7 @@ export function buildSheet(rpg, look) {
     paint(HAIR_ART[style]?.[dir], top, x0, colors, false, hairAt);
     const g = GLASSES_DEFAULTS[acc];
     const extra = g
-      ? { ...colors, F: accent?.[0] || hex(g[0]), G: lensPick === "clear" ? null : lensPick ? hex(lensPick) : g[1] && hex(g[1]) }
+      ? { ...colors, I: iris[0], F: accent?.[0] || hex(g[0]), G: lensPick === "clear" ? null : lensPick ? hex(lensPick) : g[1] && hex(g[1]) }
       : accent ? { ...colors, c: accent[0], C: accent[1], D: accent[1], s: accent[0], p: accent[0] } : colors;
     paint(ART[acc]?.[dir], top - (HATS.has(acc) ? HAT_LIFT[style] || 0 : 0), x0, extra);
     // the hat, lifted over big hair but kept inside the headroom
@@ -267,7 +267,7 @@ export function buildSheet(rpg, look) {
 
 // each glasses style's own frame and lens colors
 const GLASSES_DEFAULTS = {
-  "Round glasses": ["#5d5a7c", "#cde8f4"], "Square glasses": ["#23213d", "#cde8f4"], "Cat-eye glasses": ["#c0394a", "#cde8f4"],
+  "Round glasses": ["#23213d", "#f2f2f0"], "Square glasses": ["#23213d", "#cde8f4"], "Cat-eye glasses": ["#c0394a", "#cde8f4"],
   "Browline glasses": ["#23213d", "#cde8f4"], Monocle: ["#f3d040", "#cde8f4"], "Heart glasses": ["#c0394a", "#d271a0"], Shades: ["#23213d", null],
 };
 
