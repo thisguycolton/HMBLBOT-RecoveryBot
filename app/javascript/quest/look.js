@@ -203,7 +203,7 @@ export function buildSheet(rpg, look) {
     paint(ART[acc]?.[dir], top - (HATS.has(acc) ? HAT_LIFT[style] || 0 : 0), x0, extra);
     // the hat, lifted over big hair but kept inside the headroom
     const hat = HAT_STYLES[look.t || 0];
-    const hatArt = ART[hat]?.[dir] || HAT_ART[hat]?.[dir] || HAT_ART[hat]?.down;
+    const hatArt = ART[hat]?.[dir] || HAT_ART[hat]?.[dir] || (dir === "up" ? flipArt(HAT_ART[hat]?.down) : HAT_ART[hat]?.down);
     if (hatArt) {
       const own = HAT_DEFAULTS[hat]?.map(hex);
       const hc = EXTRA_COLORS[look.u || 0]?.map(hex) || own || (ART[hat] ? cloth : null);
@@ -303,4 +303,6 @@ const HAT_LIFT = {
   Ringlets: 2, "Long spiky": 3, Swoop: 1, Hime: 1, "Center part": 1, Waves: 1, "Side braid": 1, Headwrap: 3,
 };
 
+// the back view of a front drawing: left and right swap
+const flipArt = (art) => art && art.map(([row, line]) => [row, [...line].reverse().join("")]);
 const lighter = (rgb) => rgb.map((v) => Math.min(255, Math.round(v + (255 - v) * 0.35)));

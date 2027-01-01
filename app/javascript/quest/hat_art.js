@@ -1,30 +1,31 @@
 // Hats, drawn for ACID QUEST (ideas from hat sprite lists; our own pixels). Rows count from the top
 // of the head and can go up into the headroom (negative). c/C = the hat color and its fold, l = its
 // light; k ink, W white, s light grey, y gold, r red, p pink, e leaf green, b blue.
-// One drawing serves every direction. Saved by index: add new hats at the end.
+// down = from the front; side (facing left) and up (from behind) where they differ; otherwise
+// from behind is the front flipped. Saved by index: add new hats at the end.
 export const HAT_ART = {
   "Bucket hat": { down: [[-1, "....kkkkkkkk...."], [0, "...kclcccccck..."], [1, "...kcccccccck..."], [2, "..kCCCCCCCCCCk.."], [3, ".kcccccccccccck."], [4, ".kkkkkkkkkkkkkk."]] },
   "Beret": { down: [[-2, ".......kk......."], [-1, "....kkkcckkk...."], [0, "..kkcclcccccck.."], [1, ".kcccccccccccck."], [2, "..kCCCCCCCCCCk.."], [3, "...kkkkkkkkkk..."]] },
   "Top hat": { down: [[-6, "....kkkkkkkk...."], [-5, "....kclcccck...."], [-4, "....kclcccck...."], [-3, "....kclcccck...."], [-2, "....krrrrrrk...."], [-1, "....kCCCCCCk...."], [0, "..kkkkkkkkkkkk.."], [1, "..kcccccccccck.."], [2, "...kkkkkkkkkk..."]] },
-  "Cowboy hat": { down: [[-3, ".....kk..kk....."], [-2, "....kcckkcck...."], [-1, "....kclcccck...."], [0, "....kCCCCCCk...."], [1, "kk.kkkkkkkkkk.kk"], [2, "kckcccccccccckck"], [3, ".kcccccccccccck."], [4, "..kkkkkkkkkkkk.."]] },
+  "Cowboy hat": { down: [[-3, ".....kk..kk....."], [-2, "....kcckkcck...."], [-1, "....kclcccck...."], [0, "....kCCCCCCk...."], [1, "kk.kkkkkkkkkk.kk"], [2, "kckcccccccccckck"], [3, ".kcccccccccccck."], [4, "..kkkkkkkkkkkk.."]], side: [[-3, "......kk.kk....."], [-2, ".....kcckcck...."], [-1, ".....kclccck...."], [0, ".....kCCCCCk...."], [1, "kk.kkkkkkkkkkkk."], [2, "kckcccccccccccck"], [3, ".kcccccccccccck."], [4, "..kkkkkkkkkkkk.."]] },
   "Wizard hat": { down: [[-8, "..........kk...."], [-7, ".........kck...."], [-6, "........kcck...."], [-5, ".......kclck...."], [-4, "......kclyck...."], [-3, ".....kclccck...."], [-2, ".....kcclcck...."], [-1, "....kcccyccck..."], [0, "...kyyyyyyyyk..."], [1, ".kkcccccccccckk."], [2, "kcccccccccccccck"], [3, ".kkkkkkkkkkkkkk."]] },
-  "Crown": { down: [[-3, "...k...kk...k..."], [-2, "...kk.kyyk.kk..."], [-1, "...kykyyyykyk..."], [0, "...kyyryyryyk..."], [1, "...kkkkkkkkkk..."]] },
-  "Tiara": { down: [[-1, ".......kk......."], [0, "......kssk......"], [1, "....kksWWskk...."], [2, "...kssspssssk..."]] },
+  "Crown": { down: [[-3, "...k...kk...k..."], [-2, "...kk.kyyk.kk..."], [-1, "...kykyyyykyk..."], [0, "...kyyryyryyk..."], [1, "...kkkkkkkkkk..."]], up: [[-3, "...k...kk...k..."], [-2, "...kk.kyyk.kk..."], [-1, "...kykyyyykyk..."], [0, "...kyyyyyyyyk..."], [1, "...kkkkkkkkkk..."]] },
+  "Tiara": { down: [[-1, ".......kk......."], [0, "......kssk......"], [1, "....kksWWskk...."], [2, "...kssspssssk..."]], side: [[0, ".....kk........."], [1, "....kssk........"], [2, "...ksWWskk......"], [3, "..kssspsssk....."]], up: [[1, "....kkkkkkkk...."], [2, "...kssssssssk..."]] },
   "Party hat": { down: [[-6, ".......WW......."], [-5, ".......kk......."], [-4, "......kcck......"], [-3, "......kyck......"], [-2, ".....kccyck....."], [-1, ".....kcyccck...."], [0, "....kyccccyk...."], [1, "....kkkkkkkk...."]] },
   "Chef hat": { down: [[-5, "....kkk.kkk....."], [-4, "...kWWWkWWWk...."], [-3, "..kWWWWWWWWWk..."], [-2, "..kWWWWWWsWWk..."], [-1, "...kWWWWWWWk...."], [0, "...kWWWWWWWWk..."], [1, "...kssssssssk..."], [2, "...kkkkkkkkkk..."]] },
-  "Pirate hat": { down: [[-2, ".k............k."], [-1, ".kck........kck."], [0, ".kcckkkkkkkkcck."], [1, "..kccccWWcccck.."], [2, "..kcccccccccck.."], [3, "...kyyyyyyyyk..."]] },
+  "Pirate hat": { down: [[-2, ".k............k."], [-1, ".kck........kck."], [0, ".kcckkkkkkkkcck."], [1, "..kccccWWcccck.."], [2, "..kcccccccccck.."], [3, "...kyyyyyyyyk..."]], side: [[-2, "..k..........k.."], [-1, "..kck......kck.."], [0, "..kcckkkkkkkcck."], [1, "...kcccWWccck..."], [2, "...kcccccccck..."], [3, "....kyyyyyyk...."]], up: [[-2, ".k............k."], [-1, ".kck........kck."], [0, ".kcckkkkkkkkcck."], [1, "..kcccccccccck.."], [2, "..kcccccccccck.."], [3, "...kyyyyyyyyk..."]] },
   "Straw hat": { down: [[-1, ".....kkkkkk....."], [0, "....kcclccck...."], [1, "....krrrrrrk...."], [2, ".kkcccccccccckk."], [3, "kcccccccccccccck"], [4, ".kkkkkkkkkkkkkk."]] },
-  "Hard hat": { down: [[-1, ".....kkkkkk....."], [0, "....kcclcccck..."], [1, "...kccclcccccck."], [2, "...kccccccccccck"], [3, "..kkCCCCCCCCCCCk"], [4, "...kkkkkkkkkkkk."]] },
-  "Propeller cap": { down: [[-3, "...kyyyykrrrrk.."], [-2, ".......kk......."], [-1, "........k......."], [0, "....kkkkkkkk...."], [1, "...kcrcycbcck..."], [2, "..kcccccccccck.."], [3, "..kCCCCCCCCCCk.."]] },
+  "Hard hat": { down: [[-1, ".....kkkkkk....."], [0, "....kclcccck...."], [1, "...kcclccccck..."], [2, "...kcccccccck..."], [3, "..kkCCCCCCCCkk.."], [4, "..kkkkkkkkkkkk.."]], side: [[-1, "......kkkkkk...."], [0, ".....kclcccck..."], [1, "....kclcccccck.."], [2, "....kcccccccck.."], [3, "kkkkCCCCCCCCCk.."], [4, ".kkkkkkkkkkkkk.."]] },
+  "Propeller cap": { down: [[-3, "...kyyyykrrrrk.."], [-2, ".......kk......."], [-1, "........k......."], [0, "....kkkkkkkk...."], [1, "...kcrcycbcck..."], [2, "..kcccccccccck.."], [3, "..kCCCCCCCCCCk.."]], side: [[-3, "...kyyyykrrrrk.."], [-2, ".......kk......."], [-1, "........k......."], [0, "....kkkkkkkk...."], [1, "...kcrcycbck...."], [2, "..kccccccccck..."], [3, "kkCCCCCCCCCCk..."]] },
   "Santa hat": { down: [[-3, "............kWk."], [-2, "........kkkkkWk."], [-1, ".....kkcccccck.."], [0, "....kclccccck..."], [1, "...kcccccccccck."], [2, "..kWWWWWWWWWWk.."], [3, "..kkkkkkkkkkkk.."]] },
-  "Bow": { down: [[-1, "........kk..kk.."], [0, ".......kcckkcck."], [1, ".......kclkkcck."], [2, "........kk..kk.."]] },
+  "Bow": { down: [[-1, "........kk..kk.."], [0, ".......kcckkcck."], [1, ".......kclkkcck."], [2, "........kk..kk.."]], side: [[-1, ".........kk..kk."], [0, "........kcckkcck"], [1, "........kclkkcck"], [2, ".........kk..kk."]] },
   "Flower crown": { down: [[0, "...kpkykpkykpk.."], [1, "..kek.....kek..."]] },
-  "Viking helmet": { down: [[-3, "W..............W"], [-2, "Wk............kW"], [-1, ".Wk..kkkkkk..kW."], [0, "..kWkclcccckWk.."], [1, "...kccccccccck.."], [2, "...kyyyyyyyyyk.."]] },
-  "Earmuffs": { down: [[0, "....kkkkkkkk...."], [1, "...k........k..."], [4, ".kk..........kk."], [5, "kcck........kcck"], [6, "kclk........klck"], [7, ".kk..........kk."]] },
+  "Viking helmet": { down: [[-3, "W..............W"], [-2, "Wk............kW"], [-1, ".Wk..kkkkkk..kW."], [0, "..kWkclcccckWk.."], [1, "...kccccccccck.."], [2, "...kyyyyyyyyyk.."]], side: [[-3, ".W............W."], [-2, ".Wk..........kW."], [-1, "..WkkkkkkkkkkW.."], [0, "...kclcccccck..."], [1, "...kcccccccck..."], [2, "...kyyyyyyyyk..."]] },
+  "Earmuffs": { down: [[0, "....kkkkkkkk...."], [1, "...k........k..."], [4, ".kk..........kk."], [5, "kcck........kcck"], [6, "kclk........klck"], [7, ".kk..........kk."]], side: [[0, ".......kkkk....."], [1, "..........k....."], [2, "..........k....."], [3, "..........k....."], [4, ".........kck...."], [5, "........kclck..."], [6, "........kccck..."], [7, ".........kkk...."]] },
   "Bandana": { down: [[0, "....kkkkkkkk...."], [1, "...kcWcccWcck..."], [2, "..kcccccccccck.."], [3, "..kkkkkkkkkkkkk."], [4, "............kck."], [5, ".............k.."]] },
   "Halo": { down: [[-4, "....kyyyyyyk...."], [-3, "...ky......yk..."], [-2, "....kyyyyyyk...."]] },
-  "Cat ears": { down: [[-2, "...kk......kk..."], [-1, "..kcpk....kpck.."], [0, "..kcck....kcck.."]] },
-  "Horns": { down: [[-2, "...k........k..."], [-1, "..kck......kck.."], [0, "..kcck....kcck.."]] },
+  "Cat ears": { down: [[-2, "...kk......kk..."], [-1, "..kcpk....kpck.."], [0, "..kcck....kcck.."]], side: [[-2, ".....kk...kk...."], [-1, "....kcpk.kCCk..."], [0, "....kcck.kCCk..."]] },
+  "Horns": { down: [[-2, "...k........k..."], [-1, "..kck......kck.."], [0, "..kcck....kcck.."]], side: [[-2, "......k...k....."], [-1, ".....kck.kCk...."], [0, ".....kcckkCCk..."]] },
 };
 // each hat's own colors, used when no hat color is picked
 export const HAT_DEFAULTS = {
