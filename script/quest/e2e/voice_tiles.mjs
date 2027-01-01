@@ -153,8 +153,12 @@ await pick("river to cross");
 ok(/Saying \u201cpass\u201d lays one too/.test(await stage()), "a pass lays a plank too");
 await page.keyboard.press("Enter"); await page.waitForTimeout(150);
 ok(await page.$(".quest-bridge"), "Enter doesn't cross an unbuilt bridge");
-for (let i = 0; i < 5; i++) { await page.keyboard.press(" "); await page.waitForTimeout(120); }
+for (let i = 0; i < 5; i++) {
+  await page.keyboard.press(" "); await page.waitForTimeout(120);
+  if (i === 2) { await page.waitForTimeout(100); await page.screenshot({ path: "v4-bridge-half.png" }); }
+}
 ok(/The bridge holds/.test(await stage()), "five planks build the bridge");
+await page.waitForTimeout(1600); // the traveler starts across
 await page.screenshot({ path: "v4-bridge.png" });
 await page.keyboard.press("Enter");
 await page.waitForSelector('[data-quest="modalCategory"]:has-text("Campfire")', { timeout: 10000 });
@@ -218,8 +222,12 @@ await pick("Campfire");
 ok(await page.$(".quest-cliff"), "a cliff on the road opens the Climb of Voices");
 ok(/Climb of Voices/.test(await page.textContent('[data-quest="modalCategory"]')), "card header names the climb");
 ok(await page.$('button:has-text("Climb with the rope instead")'), "a rope offers a quicker way up");
-for (let i = 0; i < 5; i++) { await page.keyboard.press(" "); await page.waitForTimeout(120); }
+for (let i = 0; i < 5; i++) {
+  await page.keyboard.press(" "); await page.waitForTimeout(120);
+  if (i === 1) { await page.waitForTimeout(900); await page.screenshot({ path: "v9-climb-half.png" }); }
+}
 ok(/The pick reaches the top/.test(await stage()), "five voices move the pick to the top");
+await page.waitForTimeout(3000); // the traveler climbs over the top
 await page.screenshot({ path: "v9-climb.png" });
 await page.keyboard.press("Enter");
 await page.waitForSelector('[data-quest="modalCategory"]:has-text("Campfire")', { timeout: 10000 });

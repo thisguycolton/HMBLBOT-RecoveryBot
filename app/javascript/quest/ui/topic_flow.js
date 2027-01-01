@@ -68,7 +68,7 @@ export default class TopicFlow {
 
   close() {
     this.stopTimer();
-    clearInterval(this.tileTimer);
+    this.tileScene?.stop();
   }
 
   // ---------- stages ----------

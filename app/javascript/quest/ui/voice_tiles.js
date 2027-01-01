@@ -1,7 +1,5 @@
 import { BRIDGE_PLANKS, LIGHTHOUSE_VOICES, WEATHER } from "../encounters";
-import { F, XF } from "../world/tiles";
-import sheetUrl from "../assets/classic_rpg.png";
-import extraUrl from "../assets/classic_rpg_extra.png";
+import { bridgeScene, cliffScene, TILE, BRIDGE_COLS, CLIFF_COLS, CLIFF_ROWS } from "./tile_scenes";
 import { h } from "./topic_flow";
 
 // Whole-room tiles for a Zoom screenshare: the Guide's screen is the board and the room's voices
@@ -59,8 +57,8 @@ export const voiceTiles = {
     const deck = climb
       ? h("canvas", { class: "quest-bridge quest-cliff", width: CLIFF_COLS * TILE, height: CLIFF_ROWS * TILE, "aria-hidden": "true" })
       : h("canvas", { class: "quest-bridge", width: BRIDGE_COLS * TILE, height: 3 * TILE, "aria-hidden": "true" });
-    if (climb) this.startCliff(deck);
-    else this.startBridge(deck);
+    this.tileScene?.stop();
+    this.tileScene = (climb ? cliffScene : bridgeScene)(deck, BRIDGE_PLANKS);
     const status = h("p", { class: "quest-tile-count" }, `0 of ${BRIDGE_PLANKS} ${words.unit}`);
     const reward = h("div", {});
     const cross = h("button", { class: "quest-btn", type: "button", onclick: () => this.finishRound() }, crossing ? words.cross : "Continue the journey");
@@ -68,7 +66,7 @@ export const voiceTiles = {
     this.tileAction = () => {
       if (this.planks >= BRIDGE_PLANKS) return;
       this.planks++;
-      this.drawBridge?.();
+      this.tileScene?.update(this.planks);
       status.textContent = `${this.planks} of ${BRIDGE_PLANKS} ${words.unit}`;
       if (this.planks === BRIDGE_PLANKS) {
         if (!crossing) this.pendingReward = this.rollReward();
@@ -106,102 +104,11 @@ export const voiceTiles = {
     if (this.roundDone) return;
     this.roundDone = true;
     this.stopTimer();
-    clearInterval(this.tileTimer);
+    this.tileScene?.stop();
     this.onResolve({ stop: this.stop, crossed: how, passed: !how });
   },
 
-  // The cliff in the game's own tiles: high ground with the road at the top, the lip and rock
-  // face, the road waiting at the bottom. Each voice cuts a foothold and moves the hiking pick up.
-  startCliff(canvas) {
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    const mid = Math.floor(CLIFF_COLS / 2);
-    this.drawBridge = () => sheets().then(({ rpg, extra }) => {
-      const rpgAt = (n, c, r) => ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, c * TILE, r * TILE, TILE, TILE);
-      const extraAt = (name, c, r) => {
-        const n = XF(name);
-        ctx.drawImage(extra, (n % 16) * TILE, Math.floor(n / 16) * TILE, TILE, TILE, c * TILE, r * TILE, TILE, TILE);
-      };
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let r = 0; r < CLIFF_ROWS; r++) {
-        for (let c = 0; c < CLIFF_COLS; c++) {
-          if (r === 0 || r === CLIFF_ROWS - 1) {
-            rpgAt(F.grass[(r * 3 + c) % F.grass.length], c, r);
-            if (c === mid) rpgAt(F.dirt.TB, c, r); // the road runs up to the cliff and on from the top
-          } else if (r === 1) {
-            rpgAt(F.grass[c % F.grass.length], c, r);
-            rpgAt(c === 0 ? F.lip.L : c === CLIFF_COLS - 1 ? F.lip.R : F.lip.M, c, r);
-          } else {
-            rpgAt(F.face, c, r);
-          }
-        }
-      }
-      // footholds from the bottom of the face up: cut ones are ladder rungs, the rest dotted
-      for (let i = 0; i < BRIDGE_PLANKS; i++) {
-        const r = CLIFF_ROWS - 2 - i;
-        if (i < this.planks) extraAt("ladder_v", mid, r);
-        else {
-          ctx.fillStyle = "rgba(242, 242, 240, .55)";
-          for (let p = 1; p < TILE - 1; p += 2) {
-            ctx.fillRect(mid * TILE + 2, r * TILE + p, 1, 1);
-            ctx.fillRect((mid + 1) * TILE - 3, r * TILE + p, 1, 1);
-          }
-        }
-      }
-      // the hiking pick sits in the highest foothold (at the foot of the cliff before anyone shares)
-      const pickRow = this.planks >= BRIDGE_PLANKS ? 0 : CLIFF_ROWS - 1 - this.planks;
-      extraAt("icon_pickaxe", mid + 1, pickRow);
-    });
-    clearInterval(this.tileTimer);
-    this.drawBridge();
-  },
 
-  // The river in the game's own tiles: grass banks with the road, a river of animated water, and
-  // a plank tile laid across it for every voice
-  startBridge(canvas) {
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = false;
-    let phase = 0;
-    this.drawBridge = () => sheets().then(({ rpg, extra }) => {
-      const rpgAt = (n, c, r) => ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, c * TILE, r * TILE, TILE, TILE);
-      const extraAt = (name, c, r) => {
-        const n = XF(name);
-        ctx.drawImage(extra, (n % 16) * TILE, Math.floor(n / 16) * TILE, TILE, TILE, c * TILE, r * TILE, TILE, TILE);
-      };
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < BRIDGE_COLS; c++) {
-          if (c === 0 || c === BRIDGE_COLS - 1) {
-            rpgAt(F.grass[(r * 3 + c) % F.grass.length], c, r);
-            if (r === 1) rpgAt(F.dirt.TB, c, r); // the road runs up to the water
-            continue;
-          }
-          const mask = c === 1 ? 8 : c === BRIDGE_COLS - 2 ? 2 : 0; // shoreline on the bank side
-          if (mask) extraAt(`shore_${mask}_${phase ? "b" : "a"}`, c, r);
-          else rpgAt(phase ? F.waterB : F.waterA, c, r);
-        }
-      }
-      for (let i = 0; i < BRIDGE_PLANKS; i++) {
-        if (i < this.planks) extraAt("bridge_h", i + 1, 1);
-        else {
-          // where the next planks go: a dotted outline
-          ctx.fillStyle = "rgba(242, 242, 240, .55)";
-          for (let p = 1; p < TILE - 1; p += 2) {
-            ctx.fillRect((i + 1) * TILE + p, TILE + 2, 1, 1);
-            ctx.fillRect((i + 1) * TILE + p, 2 * TILE - 3, 1, 1);
-          }
-        }
-      }
-    });
-    this.drawBridge();
-    clearInterval(this.tileTimer);
-    // the same two-frame shimmer as the map
-    this.tileTimer = setInterval(() => {
-      if (!canvas.isConnected) return clearInterval(this.tileTimer);
-      phase = 1 - phase;
-      this.drawBridge();
-    }, 550);
-  },
 
   // ---------- Weather Vane: the room calls the weather of its week ----------
 
@@ -274,7 +181,7 @@ export const voiceTiles = {
     if (this.weather) data.weather = this.weather;
     if (["bridge", "climb"].includes(this.stop.kind)) data.built = this.planks >= BRIDGE_PLANKS;
     this.log("round", this.fields({ data }));
-    clearInterval(this.tileTimer);
+    this.tileScene?.stop();
     this.onResolve({
       crossed: this.stop.crossing ? "voices" : undefined,
       stop: this.stop,
@@ -287,10 +194,6 @@ export const voiceTiles = {
   },
 };
 
-const TILE = 16;
-const BRIDGE_COLS = BRIDGE_PLANKS + 2;
-const CLIFF_COLS = 5;
-const CLIFF_ROWS = BRIDGE_PLANKS + 3; // high ground, lip, a foothold per voice... and the road below
 const BRIDGE_WORDS = {
   unit: "planks", add: "Lay a plank", cross: "Cross the bridge", item: "Row across with the boat instead",
   rule: "Every voice lays a plank. Saying \u201cpass\u201d lays one too.",
@@ -301,17 +204,6 @@ const CLIMB_WORDS = {
   rule: "Every voice moves the hiking pick a foothold up. Saying \u201cpass\u201d counts too.",
   done: "The pick reaches the top. Everyone climbs together.",
 };
-let sheetPromise = null;
-function sheets() {
-  const load = (src) => new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-  sheetPromise ||= Promise.all([load(sheetUrl), load(extraUrl)]).then(([rpg, extra]) => ({ rpg, extra }));
-  return sheetPromise;
-}
 
 function bigAsk(text) {
   return h("p", { class: "quest-big-ask" }, text);

@@ -16,7 +16,9 @@ run() {
   grep -q 'all invariants hold\|max obstacles on one branch: 1' <<<"$out" && grep 'invariants\|obstacles\|closest\|crowded' <<<"$out"
 }
 run world_invariants.mjs
+TERRAIN=1 run world_invariants.mjs   # older journeys keep their terrain
 run path_rules.mjs
+TERRAIN=1 run path_rules.mjs
 run tools_unit.mjs
 run phase2_unit.mjs
 run voice_unit.mjs

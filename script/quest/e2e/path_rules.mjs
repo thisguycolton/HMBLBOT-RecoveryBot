@@ -12,9 +12,12 @@ import { writePng } from "./png.mjs";
 const OBST = new Set(["ford", "boulder", "log", "climb"]);
 let branches = 0, maxObst = 0, len = 0, sprouts = 0, failed = 0, minStopGap = Infinity, crowded = 0, checked = 0;
 const bands = { near: [0, 0], mid: [0, 0], far: [0, 0] }, phase = { early: [0, 0], late: [0, 0] };
-let sample;
+let sample, rivers = 0, cliffs = 0;
+// TERRAIN=1 checks the older terrain; new journeys use the latest
+const TERRAIN = Number(process.env.TERRAIN || 2);
+console.log(`terrain version ${TERRAIN}`);
 for (let seed = 1; seed <= 100; seed++) {
-  const world = new World(seed);
+  const world = new World(seed, TERRAIN);
   let s = seed * 7919; const rng = () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x6d2b79f5), ((s ^ (s >>> 13)) >>> 0) / 4294967296);
   const grid = { "0,0": { type: "start" } }, owner = new Map(), frontier = [], stops = [{ x: 0, y: 0 }];
   let id = 0, visited = 0;
@@ -29,6 +32,7 @@ for (let seed = 1; seed <= 100; seed++) {
       grid[key(b.end.x, b.end.y)] = { type: "topic" }; frontier.push(b.end); stops.push(b.end);
       const n = b.cells.filter((c) => OBST.has(c.type)).length;
       const nCross = new Set(b.cells.filter((c) => OBST.has(c.type)).map((c) => c.type === "ford" ? "ford" : key(c.x, c.y))).size;
+      rivers += b.cells.some((c) => c.type === "ford"); cliffs += b.cells.some((c) => c.type === "climb");
       maxObst = Math.max(maxObst, nCross); branches++; len += b.cells.length; made++;
       const d = Math.hypot(b.end.x, b.end.y), band = d < 20 ? "near" : d < 45 ? "mid" : "far";
       bands[band][0] += nCross > 0; bands[band][1]++;
@@ -47,11 +51,12 @@ for (let seed = 1; seed <= 100; seed++) {
 const pct = ([a, b]) => `${(100 * a / Math.max(1, b)).toFixed(0)}% of ${b}`;
 console.log(`branches ${branches}, avg length ${(len / branches).toFixed(1)}, sprouts that made nothing ${failed}/${sprouts}`);
 console.log(`max obstacles on one branch: ${maxObst}`);
+console.log(`branches with a river to build over ${pct([rivers, branches])}, a cliff to climb ${pct([cliffs, branches])}`);
 console.log(`branches with an obstacle by distance: near ${pct(bands.near)}, mid ${pct(bands.mid)}, far ${pct(bands.far)}`);
 console.log(`by journey phase: first 4 stops ${pct(phase.early)}, later ${pct(phase.late)}`);
 console.log(`closest two stops (Chebyshev): ${minStopGap}, crowded path cells ${(100 * crowded / checked).toFixed(1)}%`);
 const N = 140, S = 4;
-writePng("paths2_42.png", N * S, N * S, (px, py) => {
+writePng(`paths${TERRAIN}_42.png`, N * S, N * S, (px, py) => {
   const x = Math.floor(px / S) - N / 2, y = Math.floor(py / S) - N / 2;
   const g = sample.grid[key(x, y)], c = sample.world.cell(x, y);
   if (g) return g.type === "topic" ? [220, 60, 60] : g.type === "start" ? [255, 255, 255] : OBST.has(g.type) ? [0, 0, 0] : g.type === "bridge" ? [120, 70, 30] : g.type === "stairs" ? [150, 150, 160] : [214, 154, 78];

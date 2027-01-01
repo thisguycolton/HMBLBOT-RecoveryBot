@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import World from "./world/world";
+import { LATEST_TERRAIN } from "./world/terrain";
 import { hash } from "./world/noise";
 import {
   DIRS, CLEARED_AS, OBSTACLE_ITEM, VOICE_CROSSINGS, key, parse, nodeAt, findRoute,
@@ -49,6 +50,7 @@ export function newGameState(seed = Math.floor(Math.random() * 2 ** 31)) {
   return {
     version: STATE_VERSION,
     seed,
+    terrain: LATEST_TERRAIN, // more rivers and cliffs, stops further apart (older journeys: 1)
     grid: { [key(0, 0)]: { type: "start", visited: true } },
     current_position: { x: 0, y: 0 },
     tools: [],
@@ -68,7 +70,7 @@ export default class GameScene extends Phaser.Scene {
   init(data) {
     this.state = data.state;
     normalizeTools(this.state);
-    this.world = new World(this.state.seed);
+    this.world = new World(this.state.seed, this.state.terrain);
     this.sheetUrl = data.sheetUrl;
     this.extraUrl = data.extraUrl;
     this.icons = data.icons;
@@ -187,7 +189,9 @@ export default class GameScene extends Phaser.Scene {
 
   defaultZoom() {
     const { width, height } = this.scale;
-    return Phaser.Math.Clamp(Math.round(Math.min(width, height) / 190), 3, 6);
+    // newer terrain spreads stops further apart, so it opens one step further out
+    const out = this.world?.terrain >= 2 ? 1 : 0;
+    return Phaser.Math.Clamp(Math.round(Math.min(width, height) / 190) - out, 2, 6);
   }
 
   // ---------- art ----------

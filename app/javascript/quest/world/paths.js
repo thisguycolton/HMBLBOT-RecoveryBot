@@ -162,6 +162,16 @@ export function spacingForAttempt(attempt, made) {
 // Stops need this much room (in every direction, diagonals included) from any other stop
 export const STOP_SPACING = 3;
 
+// How roads are carved, by the journey's terrain version (World#terrain). Version 2 roads run
+// further between stops, stops keep more room, and rivers and cliffs on the way are more often
+// left for the room to cross (a Bridge or Climb of Voices) than already bridged or stepped.
+//   length: [shortest, extra]  ford / climb: [base, + scaled by obstacleFactor]
+export const ROADS = {
+  1: { length: [8, 6], stopSpacing: STOP_SPACING, ford: [0.2, 0.8], climb: [0, 0.45] },
+  2: { length: [13, 7], stopSpacing: 5, ford: [0.75, 0.25], climb: [0.6, 0.4] },
+};
+export const roadsFor = (world) => ROADS[world?.terrain] || ROADS[1];
+
 // How likely obstacles are, 0..1: nothing near spawn or early in the journey, easing in as
 // the group travels further out and visits more stops
 export function obstacleFactor(x, y, progress = 1) {
@@ -171,7 +181,8 @@ export function obstacleFactor(x, y, progress = 1) {
 
 // progress: 0..1, how far into the journey the group is (stops visited / 10)
 export function carveBranch(world, grid, from, dir, rng, { spacing = SPACING, isTarget, progress = 1 } = {}) {
-  const length = 8 + Math.floor(rng() * 6);
+  const roads = roadsFor(world);
+  const length = roads.length[0] + Math.floor(rng() * roads.length[1]);
   // A branch never puts more than one obstacle between the group and its stop
   let obstacles = 0;
   const factor = () => obstacleFactor(cx, cy, progress);
@@ -230,7 +241,7 @@ export function carveBranch(world, grid, from, dir, rng, { spacing = SPACING, is
       if (run.some((c) => crowded(c.x, c.y))) return null;
       // a ford needs a boat; otherwise (early on, or if this branch already has its one
       // obstacle) the river already has a bridge
-      const ford = obstacles === 0 && rng() < 0.2 + 0.8 * factor();
+      const ford = obstacles === 0 && rng() < roads.ford[0] + roads.ford[1] * factor();
       const crossing = key(run[0].x, run[0].y);
       if (ford) obstacles++;
       run.forEach((c) => cells.push(ford ? { ...c, type: "ford", axis, crossing } : { ...c, type: "bridge", axis }));
@@ -255,7 +266,7 @@ export function carveBranch(world, grid, from, dir, rng, { spacing = SPACING, is
     if (crowded(nx, ny)) return null;
 
     if (crossing) {
-      const climb = obstacles === 0 && rng() < 0.45 * factor();
+      const climb = obstacles === 0 && rng() < roads.climb[0] + roads.climb[1] * factor();
       if (climb) obstacles++;
       cells.push({ x: nx, y: ny, type: climb ? "climb" : "stairs", axis });
       turnedLast = true; // no turning on the stairs
@@ -289,8 +300,9 @@ export function openDirections(grid, from, rng = Math.random) {
 
 // Is there a stop (topic, start flag or building) within STOP_SPACING of (x, y)?
 export function stopNearby(world, grid, x, y, isTarget) {
-  for (let dy = -STOP_SPACING; dy <= STOP_SPACING; dy++) {
-    for (let dx = -STOP_SPACING; dx <= STOP_SPACING; dx++) {
+  const room = roadsFor(world).stopSpacing;
+  for (let dy = -room; dy <= room; dy++) {
+    for (let dx = -room; dx <= room; dx++) {
       if (!dx && !dy) continue;
       const ax = x + dx, ay = y + dy;
       const g = grid[key(ax, ay)];

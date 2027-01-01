@@ -21,14 +21,14 @@ const HOUSE_SLOTS = [
 // Candidate top-left corners of 5x4 gardens relative to the well
 const GARDEN_SLOTS = [[-12, -2], [8, 8], [-12, 6], [8, -9], [-3, 10], [-13, -9]];
 
-function flatAndDry(seed, x0, y0, x1, y1, level) {
+function flatAndDry(seed, x0, y0, x1, y1, level, terrain) {
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
-      if (levelAt(seed, x, y) !== level || waterAt(seed, x, y)) return false;
+      if (levelAt(seed, x, y, terrain) !== level || waterAt(seed, x, y, terrain)) return false;
     }
   }
   // no cliff face spilling down into the bottom row
-  for (let x = x0; x <= x1; x++) if (levelAt(seed, x, y1 + 1) > level) return false;
+  for (let x = x0; x <= x1; x++) if (levelAt(seed, x, y1 + 1, terrain) > level) return false;
   return true;
 }
 
@@ -36,22 +36,24 @@ function flatAndDry(seed, x0, y0, x1, y1, level) {
 
 const townCache = new Map();
 
-export function townInRegion(seed, rx, ry) {
-  const k = `${seed}:${rx},${ry}`;
-  if (!townCache.has(k)) townCache.set(k, buildTown(seed, rx, ry));
+// terrain: the journey's terrain version (see TERRAIN in terrain.js)
+export function townInRegion(seed, rx, ry, terrain = 1) {
+  const k = `${seed}:${terrain}:${rx},${ry}`;
+  if (!townCache.has(k)) townCache.set(k, buildTown(seed, rx, ry, terrain));
   return townCache.get(k);
 }
 
-function buildTown(seed, rx, ry) {
+function buildTown(seed, rx, ry, terrain) {
   if (hash(seed, rx, ry, 101) > 0.45) return null;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // the rougher newer terrain has fewer wide flat spots, so it looks harder for one
+  for (let attempt = 0; attempt < (terrain >= 2 ? 8 : 3); attempt++) {
     const cx = rx * TOWN_REGION + 12 + Math.floor(hash(seed, rx, ry, 102 + attempt) * 16);
     const cy = ry * TOWN_REGION + 12 + Math.floor(hash(seed, rx, ry, 110 + attempt) * 16);
     // the whole footprint (about 21 tiles from the well at its corners) stays clear of spawn
     if (Math.hypot(cx, cy) < SAFE_RADIUS + 25) continue;
-    const level = levelAt(seed, cx, cy);
-    if (!flatAndDry(seed, cx - 15, cy - 11, cx + 15, cy + 15, level)) continue;
+    const level = levelAt(seed, cx, cy, terrain);
+    if (!flatAndDry(seed, cx - 15, cy - 11, cx + 15, cy + 15, level, terrain)) continue;
     return layoutTown(seed, rx, ry, cx, cy);
   }
   return null;
@@ -190,33 +192,33 @@ function shuffle(list, r) {
 
 const castleCache = new Map();
 
-export function castleInRegion(seed, rx, ry) {
-  const k = `${seed}:${rx},${ry}`;
-  if (!castleCache.has(k)) castleCache.set(k, buildCastle(seed, rx, ry));
+export function castleInRegion(seed, rx, ry, terrain = 1) {
+  const k = `${seed}:${terrain}:${rx},${ry}`;
+  if (!castleCache.has(k)) castleCache.set(k, buildCastle(seed, rx, ry, terrain));
   return castleCache.get(k);
 }
 
-function buildCastle(seed, rx, ry) {
+function buildCastle(seed, rx, ry, terrain) {
   if (hash(seed, rx, ry, 201) > 0.35) return null;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const cx = rx * CASTLE_REGION + 15 + Math.floor(hash(seed, rx, ry, 202 + attempt) * 60);
     const cy = ry * CASTLE_REGION + 15 + Math.floor(hash(seed, rx, ry, 210 + attempt) * 60);
     if (Math.hypot(cx, cy) < SAFE_RADIUS + CASTLE_SPAWN_GAP) continue;
-    if (nearTown(seed, cx, cy, CASTLE_TOWN_GAP)) continue;
-    const level = levelAt(seed, cx, cy);
-    if (!flatAndDry(seed, cx - 5, cy - 7, cx + 5, cy + 4, level)) continue;
+    if (nearTown(seed, cx, cy, CASTLE_TOWN_GAP, terrain)) continue;
+    const level = levelAt(seed, cx, cy, terrain);
+    if (!flatAndDry(seed, cx - 5, cy - 7, cx + 5, cy + 4, level, terrain)) continue;
     return layoutCastle(rx, ry, cx, cy);
   }
   return null;
 }
 
-function nearTown(seed, x, y, gap) {
+function nearTown(seed, x, y, gap, terrain) {
   const r = Math.ceil(gap / TOWN_REGION) + 1;
   const rx0 = Math.floor(x / TOWN_REGION), ry0 = Math.floor(y / TOWN_REGION);
   for (let ry = ry0 - r; ry <= ry0 + r; ry++) {
     for (let rx = rx0 - r; rx <= rx0 + r; rx++) {
-      const town = townInRegion(seed, rx, ry);
+      const town = townInRegion(seed, rx, ry, terrain);
       if (town && Math.hypot(town.cx - x, town.cy - y) < gap) return true;
     }
   }

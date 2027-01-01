@@ -57,6 +57,12 @@ Play it at `/game/game`. Generated-world overview for tuning: `/game/world?seed=
   big smooth plateaus/basins (3 levels), bending rivers 1–4 tiles wide, towns (well, 3–6 houses,
   gardens, connecting paths), castles far from towns, an 8-tile safe zone at spawn. Player paths
   are windy random walks (8–13 tiles), 2 tiles apart, stops 3+ tiles apart.
+  **Terrain versions** (`game_state.terrain`, `TERRAIN` in `world/terrain.js`, `ROADS` in
+  `world/paths.js`; missing = 1, so older journeys keep their map): new journeys use 2, with
+  tighter landforms (more cliffs) and more rivers, roads of 13–19 tiles, stops 6+ tiles apart,
+  rivers and cliffs on the way more often left for a Bridge / Climb of Voices, towns searched
+  harder for flat ground, and the camera one zoom step further out. `TERRAIN=1` runs
+  `world_invariants` / `path_rules` on the old terrain.
 - **Art**: ClassicRPG sheet (`quest/assets/classic_rpg.png`) plus a generated supplement
   (`classic_rpg_extra.png/json`, tool/item icons in `quest/assets/icons/`) built by
   `python3 script/quest/build_extra_tiles.py` (stdlib only; rerun after editing it).
@@ -218,7 +224,8 @@ Guide's own mic). Audit and ideas doc: https://claude.ai/artifact/5eXgLFkPRCJhHj
     the chosen route crosses a river (`ford`) or a steep cliff (`climb`); `VOICE_CROSSINGS` in
     `world/paths.js`, and `needsFor` no longer counts boats or ropes. A gentle library topic;
     every voice, a pass included, lays a plank / moves the hiking pick a foothold up
-    (`BRIDGE_PLANKS` = 5), drawn on a canvas with the map's own tiles. Built, the whole river
+    (`BRIDGE_PLANKS` = 5), drawn on a canvas with the map's own tiles and walk frames (`ui/tile_scenes.js`: planks drop
+    in and the traveler walks over; the traveler climbs to each foothold under the pick). Built, the whole river
     crossing becomes `bridge` (the cliff step `ladder`) and the group walks on; "Row across with
     the boat" / "Climb with the rope" spends the tool instead; "Find another road" leaves it.
     Logged as a `round` plus an `obstacle` entry with `item: "voices"`. Older journeys may still
