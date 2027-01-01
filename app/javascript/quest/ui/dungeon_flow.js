@@ -1,4 +1,4 @@
-import { h, displayTopic } from "./topic_flow";
+import { h, keyHint, displayTopic } from "./topic_flow";
 import { SCENES, ROOM_COLS, ROOM_ROWS } from "./dungeon_scenes";
 import { TILE } from "./tile_scenes";
 import {
@@ -63,7 +63,7 @@ export default class DungeonRun {
         this.pips(),
         h("p", { class: "quest-big-ask" }, `Room ${at + 1} of ${rooms.length}: ${roomByKey(rooms[at]).name}`),
         h("div", { class: "quest-card-foot" },
-          h("button", { class: "quest-btn", type: "button", onclick: () => this.showRoom(at) }, "Carry on \u00b7 Enter")),
+          h("button", { class: "quest-btn", type: "button", onclick: () => this.showRoom(at) }, "Carry on", keyHint("Enter"))),
       );
     }
     const suggest = suggestedRun(minutes);
@@ -83,8 +83,8 @@ export default class DungeonRun {
       h("p", { class: "quest-big-ask" }, "Six rooms, about 15\u201320 minutes. Short on time? Take the short run: three rooms, about 8."),
       h("p", { class: "quest-muted" }, `You've been travelling ${minutes} minute${minutes === 1 ? "" : "s"}.`),
       h("div", { class: "quest-card-foot" },
-        button(FULL_RUN, "Full run \u00b7 6 rooms \u00b7 1", "1", suggest === "full"),
-        button(SHORT_RUN, "Short run \u00b7 3 rooms \u00b7 2", "2", suggest === "short")),
+        button(FULL_RUN, ["Full run \u00b7 6 rooms", keyHint("1")], "1", suggest === "full"),
+        button(SHORT_RUN, ["Short run \u00b7 3 rooms", keyHint("2")], "2", suggest === "short")),
     );
   }
 
@@ -111,7 +111,7 @@ export default class DungeonRun {
     const canvas = h("canvas", { class: "quest-bridge quest-dungeon-scene", width: ROOM_COLS * TILE, height: ROOM_ROWS * TILE, "aria-hidden": "true" });
     this.canvas = canvas;
     this.next = h("button", { class: "quest-btn", type: "button", disabled: true, onclick: () => this.finishRoom(false) },
-      i === this.run.rooms.length - 1 ? "Open the chest \u00b7 Enter" : "Next room \u00b7 Enter");
+      i === this.run.rooms.length - 1 ? ["Open the chest", keyHint("Enter")] : ["Next room", keyHint("Enter")]);
     this.next.disabled = true;
     this.status = h("p", { class: "quest-tile-count" }, "");
     const skip = h("button", { class: "quest-btn quest-btn-pass", type: "button", title: "N", onclick: () => this.finishRoom(true) }, "Skip room \u00b7 N");
@@ -142,7 +142,7 @@ export default class DungeonRun {
       this.canvas,
       this.status,
       h("div", { class: "quest-card-foot" },
-        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Space", onclick: voice }, `${room.add} \u00b7 Space`),
+        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Space", onclick: voice }, room.add, keyHint("Space")),
         this.next, skip),
     );
     try {
@@ -210,7 +210,7 @@ export default class DungeonRun {
       this.status,
       h("div", { class: "quest-rune-keys" },
         ...["Arrow", "Cross", "Eye", "Star"].map((name, r) =>
-          h("button", { class: "quest-choice", type: "button", onclick: () => press(r) }, `${r + 1} \u00b7 ${name}`)),
+          h("button", { class: "quest-choice", type: "button", onclick: () => press(r) }, h("span", { class: "quest-key" }, `${r + 1} \u00b7 `), name)),
         h("button", { class: "quest-link", type: "button", title: "R", onclick: () => this.keys.r() }, "Show again \u00b7 R")),
       h("div", { class: "quest-card-foot" }, this.next, skip),
     );
@@ -304,8 +304,8 @@ export default class DungeonRun {
       h("p", { class: "quest-reward" }, `Inside: ${reward.label}. It will never wear out.`),
       h("p", { class: "quest-big-ask" }, "You made it through together. That's the end of the quest, unless you'd like to keep wandering."),
       h("div", { class: "quest-card-foot" },
-        h("button", { class: "quest-btn", type: "button", title: "1", onclick: () => finish(true) }, "End the journey \u00b7 1"),
-        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "2", onclick: () => finish(false) }, "Keep exploring \u00b7 2")),
+        h("button", { class: "quest-btn", type: "button", title: "1", onclick: () => finish(true) }, "End the journey", keyHint("1")),
+        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "2", onclick: () => finish(false) }, "Keep exploring", keyHint("2"))),
     );
   }
 

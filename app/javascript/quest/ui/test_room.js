@@ -1,4 +1,4 @@
-import { h } from "./topic_flow";
+import { h, keyHint } from "./topic_flow";
 import {
   loop, painter, setSceneLooks, TILE, walkFrame,
   bridgeScene, cliffScene, echoScene, BRIDGE_COLS, CLIFF_COLS, CLIFF_ROWS, ECHO_COLS, ECHO_ROWS,
@@ -82,7 +82,7 @@ export default class TestRoom {
     this.el.replaceChildren(h("div", { class: "quest-testroom-card quest-window" },
       h("div", { class: "quest-testroom-head" },
         h("p", { class: "quest-creator-title" }, "Test room"),
-        h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.close() }, "Close \u00b7 Esc")),
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.close() }, "Close", keyHint("Esc"))),
       ...children));
   }
 
@@ -227,7 +227,7 @@ export default class TestRoom {
       canvas,
       status,
       h("div", { class: "quest-testroom-tools" },
-        ...buttons.map(([text, fn], i) => h("button", { type: "button", class: "quest-btn", onclick: fn }, `${text} \u00b7 ${i + 1}`)),
+        ...buttons.map(([text, fn], i) => h("button", { type: "button", class: "quest-btn", onclick: fn }, text, keyHint(i + 1))),
         h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.play(key, label) }, "Again"),
         h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.home() }, "Back")),
     );

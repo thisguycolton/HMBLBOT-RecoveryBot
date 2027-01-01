@@ -1,6 +1,6 @@
 import { BRIDGE_PLANKS, LIGHTHOUSE_VOICES, WEATHER } from "../encounters";
 import { bridgeScene, cliffScene, echoScene, TILE, BRIDGE_COLS, CLIFF_COLS, CLIFF_ROWS, ECHO_COLS, ECHO_ROWS } from "./tile_scenes";
-import { h } from "./topic_flow";
+import { h, keyHint } from "./topic_flow";
 
 // Whole-room tiles for a Zoom screenshare: the Guide's screen is the board and the room's voices
 // are the controller. Everyone gets a few seconds instead of one person getting three minutes.
@@ -34,7 +34,7 @@ export const voiceTiles = {
       canyon,
       count,
       this.footer([
-        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Space or E", onclick: () => this.tileAction() }, "Echo \u00b7 Space"),
+        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Space or E", onclick: () => this.tileAction() }, "Echo", keyHint("Space")),
         h("button", { class: "quest-btn", type: "button", onclick: () => this.finishRound() }, "Continue the journey"),
         this.passButton(),
       ]),
@@ -90,7 +90,7 @@ export const voiceTiles = {
             h("button", { class: "quest-link", type: "button", onclick: () => this.leaveCrossing("item") }, words.item))
         : null,
       this.footer([
-        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Space", onclick: () => this.tileAction() }, `${words.add} \u00b7 Space`),
+        h("button", { class: "quest-btn quest-btn-secondary", type: "button", title: "Space", onclick: () => this.tileAction() }, words.add, keyHint("Space")),
         cross,
         crossing
           ? h("button", { class: "quest-btn quest-btn-pass", type: "button", onclick: () => this.leaveCrossing(null) }, "Find another road")

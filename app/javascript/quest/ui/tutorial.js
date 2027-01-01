@@ -1,4 +1,4 @@
-import { h } from "./topic_flow";
+import { h, keyHint } from "./topic_flow";
 import { bridgeScene, TILE, BRIDGE_COLS } from "./tile_scenes";
 import { knightScene, ROOM_COLS, ROOM_ROWS } from "./dungeon_scenes";
 
@@ -70,8 +70,8 @@ export default class Tutorial {
       this.body,
       h("div", { class: "quest-tut-foot" },
         this.dots,
-        h("button", { class: "quest-btn quest-btn-secondary", type: "button", onclick: () => this.close() }, "Skip intro \u00b7 Esc"),
-        this.nextButton = h("button", { class: "quest-btn", type: "button", onclick: () => this.go(this.i + 1) }, "Next \u00b7 Space")));
+        h("button", { class: "quest-btn quest-btn-secondary", type: "button", onclick: () => this.close() }, "Skip intro", keyHint("Esc")),
+        this.nextButton = h("button", { class: "quest-btn", type: "button", onclick: () => this.go(this.i + 1) }, "Next", keyHint("Space"))));
     const join = this.invite?.();
     if (join) this.el.append(join);
     this.root.append(this.el);
@@ -90,7 +90,7 @@ export default class Tutorial {
         h("h2", { class: "quest-tut-title" }, slide.title),
         ...slide.lines.map((l) => h("p", { class: "quest-tut-line" }, l))));
     this.dots.replaceChildren(...SLIDES.map((_, k) => h("span", { class: k === this.i ? "is-on" : k < this.i ? "is-done" : "" })));
-    this.nextButton.textContent = this.i === SLIDES.length - 1 ? "Let's go! \u00b7 Space" : "Next \u00b7 Space";
+    this.nextButton.replaceChildren(this.i === SLIDES.length - 1 ? "Let's go!" : "Next", keyHint("Space"));
     // the progress bar runs down the slide's time, then the next slide comes up
     this.bar.style.transition = "none";
     this.bar.style.width = "0%";

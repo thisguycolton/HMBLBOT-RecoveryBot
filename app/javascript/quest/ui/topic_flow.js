@@ -184,7 +184,7 @@ export default class TopicFlow {
       h("div", { class: "quest-dial" },
         h("p", { class: "quest-path-title" }, "Not this one? Say the way in:"),
         h("div", { class: "quest-choices" }, ...APPROACHES.map((a, i) =>
-          choice(i + 1, a.key === DEFAULT_APPROACH ? `${a.name} \u00b7 Enter` : a.name,
+          choice(i + 1, a.key === DEFAULT_APPROACH ? [a.name, keyHint("Enter")] : a.name,
             a.detail(cat) + (a.courage ? " \u00b7 earns Courage" : ""), this.iconUrl(a.icon), choose(a))))),
       this.reward(),
       h("div", { class: "quest-inline-actions" },
@@ -544,6 +544,9 @@ function fill(el, ...children) {
 }
 
 // Tiny DOM builder: h("p", { class: "x", onclick }, "text", child...)
+// A keyboard hint on a button (" · Space"); hidden on touch screens, where it means nothing
+export const keyHint = (k) => h("span", { class: "quest-key" }, ` \u00b7 ${k}`);
+
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -552,7 +555,7 @@ export function h(tag, attrs = {}, ...children) {
     else if (k === "class") node.className = v;
     else node.setAttribute(k, v);
   }
-  node.append(...children.filter((c) => c != null && c !== false));
+  node.append(...children.flat().filter((c) => c != null && c !== false));
   return node;
 }
 
