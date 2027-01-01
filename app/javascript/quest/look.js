@@ -154,6 +154,9 @@ export function buildSheet(rpg, look) {
 
 // caps and beanies sit on top of big hair
 const HATS = new Set(["Cap", "Beanie"]);
-const HAT_LIFT = { Afro: 4, Curly: 3, Spiky: 2, Shaggy: 1, "Side part": 1, Bob: 1, Long: 1, Wavy: 1, Locs: 1 };
+const HAT_LIFT = {
+  Afro: 4, Curly: 3, Spiky: 2, Shaggy: 1, "Side part": 1, Bob: 1, Long: 1, Wavy: 1, Locs: 1,
+  Ringlets: 2, "Long spiky": 3, Swoop: 1, Hime: 1, "Center part": 1, Waves: 1, "Side braid": 1, Headwrap: 3,
+};
 
 const lighter = (rgb) => rgb.map((v) => Math.min(255, Math.round(v + (255 - v) * 0.35)));

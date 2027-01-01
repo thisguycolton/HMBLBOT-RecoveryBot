@@ -2,7 +2,7 @@
 // direction (side frames face left), rows counted from the top of the head; negative rows sit in the
 // sheet's headroom. k = outline ink, H = hair, S = its shade, L = its highlight.
 // The order is saved in looks (QuestPartyMember::LOOK_PARTS counts them): add new styles at the end.
-export const HAIR_STYLES = ["Bald", "Side part", "Long", "Buzz", "Fringe", "Spiky", "Shaggy", "Curly", "Afro", "Bob", "Wavy", "Ponytail", "Top bun", "Pigtails", "Mohawk", "Locs"];
+export const HAIR_STYLES = ["Bald", "Side part", "Long", "Buzz", "Fringe", "Spiky", "Shaggy", "Curly", "Afro", "Bob", "Wavy", "Ponytail", "Top bun", "Pigtails", "Mohawk", "Locs", "Space buns", "Side braid", "Ringlets", "Swoop", "Hime", "Center part", "Headwrap", "Waves", "Long spiky"];
 
 export const HAIR_ART = {
   "Bald": {
@@ -82,6 +82,51 @@ export const HAIR_ART = {
     down: [[-1, ".....kkkkkk....."], [0, "....kHHSHHSk...."], [1, "...kHSHHSHHSk..."], [2, "..kHHSHHSHHSHk.."], [3, ".kSHHSHHSHHSHHk."], [4, ".kHSk......kSHk."], [5, ".kHSk......kHSk."], [6, ".kSHk......kSHk."], [7, ".kHSk......kHSk."], [8, ".kSHk......kSHk."], [9, "..kk........kk.."]],
     side: [[-1, ".....kkkkkk....."], [0, "....kHHSHHSk...."], [1, "...kHSHHSHHSk..."], [2, "..kHHSHHSHHSHk.."], [3, ".kSHHSHHSHHSHHk."], [4, "..kk....kHSHSHk."], [5, ".........kSHSHk."], [6, ".........kHSHSk."], [7, ".........kSHSHk."], [8, ".........kHSHSk."], [9, "..........kkkk.."]],
     up: [[-1, ".....kkkkkk....."], [0, "....kHHSHHSk...."], [1, "...kHSHHSHHSk..."], [2, "..kHHSHHSHHSHk.."], [3, ".kSHHSHHSHHSHHk."], [4, ".kHSHSHSHSHSHSk."], [5, ".kSHSHSHSHSHSHk."], [6, ".kHSHSHSHSHSHSk."], [7, ".kSHSHSHSHSHSHk."], [8, ".kHSHSHSHSHSHSk."], [9, "..kkkkkkkkkkkk.."]],
+  },
+  "Space buns": {
+    down: [[-3, "..kkkk....kkkk.."], [-2, ".kHLHHk..kHLHHk."], [-1, ".kHHHSk..kHHHSk."], [0, "..kSSkkkkkkSSk.."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHLHHHHHk.."], [3, "..kHHHHHHHHHHk.."], [4, "..kSHk....kHSk.."], [5, "...k........k..."]],
+    side: [[-3, ".........kkkk..."], [-2, "........kHLHHk.."], [-1, "........kHHHSk.."], [0, "....kkkkkSSSk..."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHLHHHHHk.."], [3, "..kSHHHHHHHHSk.."], [4, "..k.k...SHHHSk.."], [5, "...........kk..."]],
+    up: [[-3, "..kkkk....kkkk.."], [-2, ".kHLHHk..kHLHHk."], [-1, ".kHHHSk..kHHHSk."], [0, "..kSSkkkkkkSSk.."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHLHHHHHk.."], [3, "..kSHHHkHHHHSk.."], [4, "..kSHHHkHHHHSk.."], [5, ".kSSHHHkHHHHSSk."], [6, ".kSSSSHkHHSSSSk."], [7, "..kkSSSSSSSSkk.."]],
+  },
+  "Side braid": {
+    down: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, "..kSHHHHHHHHHHk."], [4, "..kSk.....kHHSk."], [5, "...k.......kHSk."], [6, "...........kSHk."], [7, "...........kHSk."], [8, "...........kSHk."], [9, "...........kHSk."], [10, "...........kSSk."], [11, "...........kHk.."], [12, "............k..."]],
+    side: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, "..kSHHHHHHHHSk.."], [4, "..k.k...SHHHSk.."], [5, "..........kSHk.."], [6, "..........kHSk.."], [7, "..........kSHk.."], [8, "..........kHSk.."], [9, "..........kSSk.."], [10, "..........kHk..."], [11, "...........k...."]],
+    up: [[-1, ".....kkkkkk....."], [0, "....kHHHHHHk...."], [1, "...kHHLLHHHHk..."], [2, "..kHHLLHHHHHHk.."], [3, "..kSHHHHHHHHSk.."], [4, "..kSHHHHHHHHSk.."], [5, ".kSSHHHHHHHHSSk."], [6, ".kSHSSHHHHSSSSk."], [7, ".kHSkSSSSSSSkk.."], [8, ".kSHk..........."], [9, ".kHSk..........."], [10, ".kSSk..........."], [11, "..kHk..........."], [12, "...k............"]],
+  },
+  "Ringlets": {
+    down: [[-2, ".....kkkkkk....."], [-1, "...kkHLHHLHkk..."], [0, "..kHLHHSHHLHHk.."], [1, "..kHHSHHHHSHHk.."], [2, ".kHSHHHLHHHHSHk."], [3, ".kHHSHSHHSHSHHk."], [4, ".kSHSk....kSHSk."], [5, "kHSHk......kHSHk"], [6, "kSHSk......kSHSk"], [7, ".kHSHk....kHSHk."], [8, "kHSHk......kHSHk"], [9, "kSHSk......kSHSk"], [10, ".kSHk......kHSk."], [11, "..kk........kk.."]],
+    side: [[-2, ".....kkkkkk....."], [-1, "...kkHLHHLHkk..."], [0, "..kHLHHSHHLHHk.."], [1, "..kHHSHHHHSHHHk."], [2, ".kHSHHHLHHHHSHk."], [3, ".kSHSkHHSHSHHSHk"], [4, "..kk....kHSHSHSk"], [5, ".........kSHSHk."], [6, "........kHSHSHSk"], [7, ".........kSHSHk."], [8, "........kHSHSHSk"], [9, ".........kSHSHk."], [10, "..........kSSk.."], [11, "...........kk..."]],
+    up: [[-2, ".....kkkkkk....."], [-1, "...kkHLHHLHkk..."], [0, "..kHLHHSHHLHHk.."], [1, "..kHHSHHHHSHHk.."], [2, ".kHSHHHLHHHHSHk."], [3, ".kHHSHSHHSHSHHk."], [4, "kHSHSHHSHHSHSHSk"], [5, "kSHSHSHHSHSHSHSk"], [6, "kHSHSHSHSHSHSHSk"], [7, ".kSHSHSHSHSHSHk."], [8, "kHSHSHSHSHSHSHSk"], [9, "kSHSHSHSHSHSHSHk"], [10, ".kSSSSSSSSSSSSk."], [11, "..kkkkkkkkkkkk.."]],
+  },
+  "Swoop": {
+    down: [[-1, "......kkkkkk...."], [0, "....kkHHHLLHk..."], [1, "...kHHHHHLLHHk.."], [2, "..kHHHHHHHHHHHk."], [3, "..kSHHHHHHHHHHHk"], [4, "..kSk.kSHHHHHHSk"], [5, "...k...kkSHHHSk."], [6, ".........kkSSk.."], [7, "...........kk..."]],
+    side: [[-1, "......kkkkkk...."], [0, "....kkHHHLLHk..."], [1, "...kHHHHHLLHHk.."], [2, ".kHHHHHHHHHHHHk."], [3, "kSHHHHHHHHHHHSk."], [4, ".kkSHk..SHHHSSk."], [5, "...kk.....kSSk.."]],
+    up: [[-1, "......kkkkkk...."], [0, "....kkHHHHHHk..."], [1, "...kHHHLLHHHHk.."], [2, "..kHHHLLHHHHHHk."], [3, "..kSHHHHHHHHHSk."], [4, "..kSHHHHHHHHHSk."], [5, ".kSSHHHHHHHHSSk."], [6, ".kSSSSHHHHSSSSk."], [7, "..kkSSSSSSSSkk.."]],
+  },
+  "Hime": {
+    down: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, ".kHSSSSSSSSSSHk."], [5, ".kHHk......kHHk."], [6, ".kHHk......kHHk."], [7, ".kHHk......kHHk."], [8, ".kHSk......kSHk."], [9, ".kSSk......kSSk."], [10, "kHSk........kSHk"], [11, "kSSk........kSSk"], [12, ".kk..........kk."]],
+    side: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, ".kSSSk...kHHHHk."], [5, ".........kHHHSk."], [6, ".........kHHHSk."], [7, ".........kHHSSk."], [8, ".........kHHSSk."], [9, ".........kHSSSk."], [10, ".........kHSSk.."], [11, ".........kSSSk.."], [12, "..........kkk..."]],
+    up: [[-1, ".....kkkkkk....."], [0, "....kHHHHHHk...."], [1, "...kHHLLHHHHk..."], [2, "..kHHLLHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, ".kHHHHHHHHHHHHk."], [5, ".kHHHHHHHHHHHHk."], [6, ".kSHHHHHHHHHHSk."], [7, ".kSHHHHHHHHHHSk."], [8, ".kSHHHHHHHHHHSk."], [9, "..kSHHHHHHHHSk.."], [10, "kHSSHHHHHHHHSSHk"], [11, "kSSSSSSSSSSSSSSk"], [12, ".kkkkkkkkkkkkkk."]],
+  },
+  "Center part": {
+    down: [[-1, ".....kkkkkk....."], [0, "....kHHkkHHk...."], [1, "...kHHLkkLHHk..."], [2, "..kHHHLkkLHHHk.."], [3, ".kHHHHkSSkHHHHk."], [4, ".kHHSk....kSHHk."], [5, ".kHHk......kHHk."], [6, ".kHSk......kSHk."], [7, ".kHSk......kSHk."], [8, ".kHSk......kSHk."], [9, ".kHSk......kSHk."], [10, ".kSSk......kSSk."], [11, "..kk........kk.."]],
+    side: [[-1, ".....kkkkkk....."], [0, "....kHHLLHHk...."], [1, "...kHHHLLHHHk..."], [2, "..kHHHHHHHHHHk.."], [3, ".kSHHHHHHHHHHHk."], [4, "..kk....kHHHHHk."], [5, ".........kHHHSk."], [6, ".........kHHHSk."], [7, ".........kHHSSk."], [8, "..........kHSSk."], [9, "..........kHSSk."], [10, "..........kSSk.."], [11, "...........kk..."]],
+    up: [[-1, ".....kkkkkk....."], [0, "....kHHkkHHk...."], [1, "...kHHLkkLHHk..."], [2, "..kHHLHkkHLHHk.."], [3, ".kHHHHHkkHHHHHk."], [4, ".kHHHHHHHHHHHHk."], [5, ".kHHHHHHHHHHHHk."], [6, ".kSHHHHHHHHHHSk."], [7, ".kSHHHHHHHHHHSk."], [8, ".kSHHHHHHHHHHSk."], [9, "..kSHHHHHHHHSk.."], [10, "..kSSSSSSSSSSk.."], [11, "...kkkkkkkkkk..."]],
+  },
+  "Headwrap": {
+    down: [[-3, "....kkkkkkk....."], [-2, "...kHHLLHHHk...."], [-1, "..kHHLHHHSHHk..."], [0, "..kHHHHHSHHHHk.."], [1, "..kSHHHSHHHHSk.."], [2, "..kHSSSHHHSSHk.."], [3, "..kSHHHHSSHHSk.."], [4, "..kkkkkkkkkkkk.."]],
+    side: [[-3, "....kkkkkkk....."], [-2, "...kHHLLHHHkk..."], [-1, "..kHHLHHHSHHHk.."], [0, "..kHHHHHSHHHSHk."], [1, "..kSHHHSHHHSHHk."], [2, "..kHSSSHHSSHHSk."], [3, "..kSHHHHSHHHSSk."], [4, "..kkkkkkkkkSSk.."], [5, "..........kkk..."]],
+    up: [[-3, "....kkkkkkk....."], [-2, "...kHHLLHHHk...."], [-1, "..kHHLHHHSHHk..."], [0, "..kHHHHHSHHHHk.."], [1, "..kSHHHSHHHHSk.."], [2, "..kHSSSHHHSSHk.."], [3, "..kSHHHHSSHHSk.."], [4, "..kSHHSSHHHHSk.."], [5, "..kkSSHHSSSkk..."], [6, "....kkkkkkk....."]],
+  },
+  "Waves": {
+    down: [[-1, ".....kkkkkk....."], [0, "....kHLLHHHk...."], [1, "...kHHLLHHSHk..."], [2, "..kHHHHHHSHHHk.."], [3, ".kHHSHHHSHHHHHk."], [4, ".kHSk.kSk..kSHk."], [5, "kHSk........kHSk"], [6, ".kHSk......kSHk."], [7, "kHSk........kSHk"], [8, ".kSk........kSk."], [9, "..k..........k.."]],
+    side: [[-1, ".....kkkkkk....."], [0, "....kHLLHHHk...."], [1, "...kHHLLHHSHk..."], [2, "..kHHHHHHSHHHk.."], [3, ".kSHHHHSHHHHHHk."], [4, "..kk....kHSHHSk."], [5, ".........kHSHHSk"], [6, "........kHSHHSk."], [7, ".........kHSHSSk"], [8, "..........kSSk.."], [9, "...........kk..."]],
+    up: [[-1, ".....kkkkkk....."], [0, "....kHHHHHHk...."], [1, "...kHHLLHHHHk..."], [2, "..kHHLLHHHHHHk.."], [3, ".kHHHHHHHHHHHHk."], [4, ".kHSHHHSHHHSHHk."], [5, "kHSHHHSHHHSHHHSk"], [6, ".kSHHSHHHSHHHSk."], [7, "kSHSSHSSSHSSHSSk"], [8, ".kSk.kSk.kSk.kk."], [9, "..k...k...k....."]],
+  },
+  "Long spiky": {
+    down: [[-3, "....k....k......"], [-2, "...kHk..kHk.k..."], [-1, "..kHHHkkHHHkHk.."], [0, ".kHHLHHHHLHHHk.."], [1, ".kHHLLHHHHHHHHk."], [2, "kHHHHHHHHHHHHHHk"], [3, ".kSHSHHSHHSHHSk."], [4, "kSHkSk.kSk.kSHSk"], [5, "kHSk........kSHk"], [6, ".kSHk......kHSk."], [7, "kHSk........kSHk"], [8, ".kk..........kk."]],
+    side: [[-3, ".......k..k....."], [-2, "......kHkkHk...."], [-1, "...kkkHHHHHHk..."], [0, "..kHHLHHHHHHHkk."], [1, ".kHHLLHHHHHHHHHk"], [2, "kHHHHHHHHHHHHHk."], [3, ".kSHkSHHHHHSHHHk"], [4, "..kk.k..kSHSHSk."], [5, ".........kSHSHHk"], [6, "........kHSHSk.."], [7, ".........kSHHSk."], [8, "..........kSk..."], [9, "...........k...."]],
+    up: [[-3, "....k....k......"], [-2, "...kHk..kHk.k..."], [-1, "..kHHHkkHHHkHk.."], [0, ".kHHHHHHHHHHHk.."], [1, ".kHHLLHHHHHHHHk."], [2, "kHHHLHHHHHHHHHHk"], [3, ".kSHHHHHHHHHHSk."], [4, "kSHHSHHHHSHHSHSk"], [5, "kHSHHSHHSHHSHSHk"], [6, ".kSHSHSHSHSHSHk."], [7, "kSHkSHkSHkSHkSHk"], [8, ".kk.kk.kk.kk.kk."]],
   },
 };
 

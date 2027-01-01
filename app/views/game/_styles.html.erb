@@ -1420,8 +1420,8 @@
         .quest-creator { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
         .quest-creator-side { display: flex; flex-direction: column; gap: 8px; align-items: center; }
         .quest-creator-preview { width: 192px; height: 96px; image-rendering: pixelated; box-shadow: 0 0 0 3px var(--q-ink); }
-        .quest-creator-rows { flex: 1; min-width: 240px; display: grid; gap: 6px; }
-        .quest-creator-row { display: grid; grid-template-columns: 78px 1fr; gap: 8px; align-items: center; }
+        .quest-creator-rows { flex: 1; min-width: 240px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+        .quest-creator-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; align-items: center; }
         .quest-creator-label { font-family: "Silkscreen", monospace; font-size: 10px; text-transform: uppercase; color: var(--q-muted); }
         .quest-swatches { display: flex; flex-wrap: wrap; gap: 4px; }
         .quest-swatch {
@@ -1434,6 +1434,17 @@
           background: rgba(20, 16, 30, .45); border: 2px solid var(--q-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.25);
         }
         .quest-swatch[aria-pressed="true"], .quest-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--q-accent); outline: 2px solid var(--q-accent); outline-offset: 1px; }
+        .quest-scroller { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
+        .quest-scroller-track {
+          display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scroll-snap-type: x proximity;
+          padding: 4px 3px; scrollbar-width: thin; overscroll-behavior-x: contain;
+        }
+        .quest-scroller-track > * { flex: none; scroll-snap-align: start; }
+        .quest-scroller-arrow {
+          flex: none; width: 26px; cursor: pointer; font: inherit; font-size: 22px; line-height: 1; color: var(--q-text);
+          background: rgba(20, 16, 30, .45); border: 2px solid var(--q-ink); box-shadow: 0 0 0 1px rgba(255,255,255,.25);
+        }
+        .quest-scroller-arrow:hover { background: rgba(20, 16, 30, .7); }
         .quest-pic-chip { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 4px 2px; font-size: 11px; min-width: 52px; }
         .quest-pic { width: 32px; height: 40px; display: block; image-rendering: pixelated; background: #6aa84f; }
         .quest-preset-btn { padding: 2px; cursor: pointer; background: #6aa84f; border: 2px solid var(--q-ink); }

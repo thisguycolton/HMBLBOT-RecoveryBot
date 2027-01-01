@@ -27,6 +27,15 @@ export default class Creator {
     this.refresh();
   }
 
+  // bring each sideways row's picked one into view
+  showPicked(smooth = false) {
+    for (const b of this.el.querySelectorAll('.quest-scroller-track [aria-pressed="true"]')) {
+      const track = b.parentElement;
+      const left = b.offsetLeft - track.offsetLeft - (track.clientWidth - b.offsetWidth) / 2;
+      track.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
+    }
+  }
+
   refresh() {
     for (const b of this.el.querySelectorAll("[data-part]")) {
       b.setAttribute("aria-pressed", String(this.look[b.dataset.part] === Number(b.dataset.value)));
@@ -59,17 +68,21 @@ export default class Creator {
     const swatches = (part, colors) =>
       h("div", { class: "quest-swatches" }, ...colors.map(([c, d], i) =>
         h("button", { type: "button", class: "quest-swatch", "data-part": part, "data-value": String(i), style: `--sw:${c};--sw2:${d}`, "aria-label": `${part} ${i + 1}`, onclick: () => this.set(part, i) })));
-    const pictures = (part, names) =>
-      h("div", { class: "quest-swatches" }, ...names.map((name, i) =>
+    // a row that scrolls sideways, with arrows
+    const pictures = (part, names) => {
+      const track = h("div", { class: "quest-scroller-track", role: "group" }, ...names.map((name, i) =>
         h("button", { type: "button", class: "quest-chip quest-pic-chip", "data-part": part, "data-value": String(i), title: name, onclick: () => this.set(part, i) },
           h("canvas", { class: "quest-pic", width: TILE, height: TILE + HEAD, "data-pic": part, "data-value": String(i), "aria-hidden": "true" }),
           h("span", {}, name))));
+      const arrow = (dir, label) => h("button", { type: "button", class: "quest-scroller-arrow", "aria-label": label, onclick: () => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: "smooth" }) }, dir < 0 ? "\u2039" : "\u203a");
+      return h("div", { class: "quest-scroller" }, arrow(-1, "Earlier styles"), track, arrow(1, "More styles"));
+    };
     const row = (label, control) => h("div", { class: "quest-creator-row" }, h("span", { class: "quest-creator-label" }, label), control);
 
     const presets = h("div", { class: "quest-swatches" }, ...PRESET_LOOKS.map((lk) => {
       const c = h("canvas", { class: "quest-preset", width: TILE, height: TILE + HEAD });
       sheets().then(({ rpg }) => c.getContext("2d").drawImage(buildSheet(rpg, lk), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE + HEAD, 0, 0, TILE, TILE + HEAD));
-      return h("button", { type: "button", class: "quest-preset-btn", "aria-label": "A ready-made look", onclick: () => { this.look = { ...lk }; this.refresh(); } }, c);
+      return h("button", { type: "button", class: "quest-preset-btn", "aria-label": "A ready-made look", onclick: () => { this.look = { ...lk }; this.refresh(); this.showPicked(true); } }, c);
     }));
 
     this.nameInput = o.askName
@@ -79,12 +92,13 @@ export default class Creator {
     const error = h("p", { class: "quest-error-text", role: "alert" });
     this.error = error;
 
+    requestAnimationFrame(() => this.showPicked());
     this.el.replaceChildren(
       o.title ? h("p", { class: "quest-creator-title" }, o.title) : null,
       h("div", { class: "quest-creator" },
         h("div", { class: "quest-creator-side" },
           preview,
-          h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => { this.look = randomLook(); this.refresh(); } }, "Random")),
+          h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => { this.look = randomLook(); this.refresh(); this.showPicked(true); } }, "Random")),
         h("div", { class: "quest-creator-rows" },
           this.nameInput ? row("Nickname", this.nameInput) : null,
           row("Ready-made", presets),
