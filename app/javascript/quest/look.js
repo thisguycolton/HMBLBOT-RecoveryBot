@@ -26,7 +26,8 @@ export const OUTFITS = [
   ["#d04648", "#8f2f31"], ["#597dce", "#3b558f"], ["#8c3fbf", "#5f2a82"], ["#d27d2c", "#925620"], ["#2c8c9c", "#1e606b"],
   ["#854c30", "#5c3421"], ["#d271a0", "#93506f"], ["#30346d", "#21244b"], ["#757161", "#514e43"], ["#346524", "#244619"],
 ];
-export const ACCESSORIES = ["None", "Glasses", "Shades", "Headset", "Cap", "Beanie", "Flower"];
+// saved looks keep the index: add new ones at the end
+export const ACCESSORIES = ["None", "Round glasses", "Shades", "Headset", "Cap", "Beanie", "Flower", "Square glasses", "Cat-eye glasses", "Browline glasses", "Monocle", "Heart glasses"];
 // iris colors (the first is the sprite's own dark eyes)
 export const EYES = [
   ["#23213d", "#23213d"], ["#7a4a2e", "#4e2e1c"], ["#a8823a", "#6e5224"], ["#3f9a4f", "#276334"],
@@ -136,7 +137,7 @@ export function buildSheet(rpg, look) {
     }
     const colors = {
       k: hex(INK), W: hex("#f2f2f0"), D: hex("#57546f"), s: hex("#b9b5c3"), c: cloth[0], C: cloth[1], y: hex("#f3d040"), p: hex("#d271a0"),
-      g: hex("#cde8f4"), a: hex(INK), f: hex("#5d5a7c"), H: hair[0], S: hair[1], L: lighter(hair[0]),
+      g: hex("#cde8f4"), a: hex(INK), f: hex("#5d5a7c"), r: hex("#c0394a"), H: hair[0], S: hair[1], L: lighter(hair[0]),
     };
     // eye color: the dark column of each eye (the row above stays as the lid)
     const iris = EYES[look.e || 0].map(hex);
