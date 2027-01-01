@@ -64,6 +64,13 @@ export const SCENE_PARTY = 3;
 export function setSceneLooks({ traveler = sceneLooks.traveler, party = sceneLooks.party } = {}) {
   sceneLooks = { traveler, party: (party || []).slice(0, SCENE_PARTY) };
 }
+// The bug test room's own looks win while it's open, so the journey's party check (every couple of
+// seconds) can't swap its pretend party out from under a scene that's playing; null when it closes
+let testLooks = null;
+export function setTestLooks(looks) {
+  testLooks = looks ? { traveler: looks.traveler || null, party: (looks.party || []).slice(0, SCENE_PARTY) } : null;
+}
+const looksNow = () => testLooks || sceneLooks;
 const sheetFor = (rpg, look) => {
   if (!look || look.plain) return null;
   const k = lookKey(look);
@@ -74,7 +81,7 @@ const sheetFor = (rpg, look) => {
 export function painter(ctx, { rpg, extra }) {
   return {
     // how many party members walk with the traveler in a scene
-    partySize: () => sceneLooks.party.length,
+    partySize: () => looksNow().party.length,
     rpg(n, x, y) {
       ctx.drawImage(rpg, n * TILE, 0, TILE, TILE, Math.round(x), Math.round(y), TILE, TILE);
     },
@@ -85,7 +92,8 @@ export function painter(ctx, { rpg, extra }) {
     // the traveler's sheet frames face left; flip for walking right. who: -1 the traveler (in the
     // Guide's look), 0.. a party member
     sprite(n, x, y, flip = false, who = -1) {
-      const sheet = sheetFor(rpg, who < 0 ? sceneLooks.traveler : sceneLooks.party[who]);
+      const looks = looksNow();
+      const sheet = sheetFor(rpg, who < 0 ? looks.traveler : looks.party[who]);
       const src = sheet && sheetIndex(n) >= 0 ? sheet : rpg;
       const sx = src === rpg ? n * TILE : sheetIndex(n) * TILE;
       const head = src === rpg ? 0 : HEAD; // a look's frames have headroom for tall hair

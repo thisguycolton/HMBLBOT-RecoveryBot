@@ -1,6 +1,6 @@
 import { h, keyHint } from "./topic_flow";
 import {
-  loop, painter, setSceneLooks, TILE, walkFrame,
+  loop, painter, setTestLooks, TILE, walkFrame,
   bridgeScene, cliffScene, echoScene, BRIDGE_COLS, CLIFF_COLS, CLIFF_ROWS, ECHO_COLS, ECHO_ROWS,
 } from "./tile_scenes";
 import { SCENES, ROOM_COLS, ROOM_ROWS } from "./dungeon_scenes";
@@ -62,11 +62,12 @@ export default class TestRoom {
     document.removeEventListener("keyup", this.onKeyUp, true);
     this.el.remove();
     this.el = null;
+    setTestLooks(null);
     this.opts.onClose?.();
   }
 
   applyLooks() {
-    setSceneLooks({ traveler: this.look, party: this.party });
+    setTestLooks({ traveler: this.look, party: this.party });
   }
 
   stopAll() {
