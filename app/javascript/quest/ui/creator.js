@@ -31,6 +31,23 @@ export default class Creator {
     for (const b of this.el.querySelectorAll("[data-part]")) {
       b.setAttribute("aria-pressed", String(this.look[b.dataset.part] === Number(b.dataset.value)));
     }
+    this.drawPics();
+  }
+
+  // The hair style and extra buttons show the character wearing each one, in its current colors
+  drawPics() {
+    const pics = [...this.el.querySelectorAll("canvas[data-pic]")];
+    if (!pics.length) return;
+    sheets().then(({ rpg }) => {
+      for (const c of pics) {
+        const part = c.dataset.pic, value = Number(c.dataset.value);
+        // styles are shown bare-headed, so a cap or beanie doesn't hide the hair
+        const look = { ...this.look, [part]: value, ...(part === "y" ? { a: 0 } : {}) };
+        const ctx = c.getContext("2d");
+        ctx.clearRect(0, 0, TILE, TILE);
+        ctx.drawImage(buildSheet(rpg, look), sheetIndex(WALK_FRAMES.down[1]) * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+      }
+    });
   }
 
   render() {
@@ -42,9 +59,11 @@ export default class Creator {
     const swatches = (part, colors) =>
       h("div", { class: "quest-swatches" }, ...colors.map(([c, d], i) =>
         h("button", { type: "button", class: "quest-swatch", "data-part": part, "data-value": String(i), style: `--sw:${c};--sw2:${d}`, "aria-label": `${part} ${i + 1}`, onclick: () => this.set(part, i) })));
-    const words = (part, names) =>
+    const pictures = (part, names) =>
       h("div", { class: "quest-swatches" }, ...names.map((name, i) =>
-        h("button", { type: "button", class: "quest-chip", "data-part": part, "data-value": String(i), onclick: () => this.set(part, i) }, name)));
+        h("button", { type: "button", class: "quest-chip quest-pic-chip", "data-part": part, "data-value": String(i), title: name, onclick: () => this.set(part, i) },
+          h("canvas", { class: "quest-pic", width: TILE, height: TILE, "data-pic": part, "data-value": String(i), "aria-hidden": "true" }),
+          h("span", {}, name))));
     const row = (label, control) => h("div", { class: "quest-creator-row" }, h("span", { class: "quest-creator-label" }, label), control);
 
     const presets = h("div", { class: "quest-swatches" }, ...PRESET_LOOKS.map((lk) => {
@@ -71,9 +90,9 @@ export default class Creator {
           row("Ready-made", presets),
           row("Skin", swatches("s", SKINS)),
           row("Hair", swatches("h", HAIR_COLORS)),
-          row("Style", words("y", HAIR_STYLES)),
+          row("Style", pictures("y", HAIR_STYLES)),
           row("Outfit", swatches("o", OUTFITS)),
-          row("Extra", words("a", ACCESSORIES)))),
+          row("Extra", pictures("a", ACCESSORIES)))),
       this.saveBox ? h("label", { class: "quest-check" }, this.saveBox, " Save this character to my account") : null,
       error,
       h("div", { class: "quest-card-foot" },
