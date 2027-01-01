@@ -1,5 +1,5 @@
 import { BRIDGE_PLANKS, LIGHTHOUSE_VOICES, WEATHER } from "../encounters";
-import { bridgeScene, cliffScene, TILE, BRIDGE_COLS, CLIFF_COLS, CLIFF_ROWS } from "./tile_scenes";
+import { bridgeScene, cliffScene, echoScene, TILE, BRIDGE_COLS, CLIFF_COLS, CLIFF_ROWS, ECHO_COLS, ECHO_ROWS } from "./tile_scenes";
 import { h } from "./topic_flow";
 
 // Whole-room tiles for a Zoom screenshare: the Guide's screen is the board and the room's voices
@@ -18,14 +18,14 @@ export const voiceTiles = {
   showEcho() {
     this.voices = 0;
     this.options = [];
-    const canyon = h("div", { class: "quest-echo", "aria-hidden": "true" }, h("span", { class: "quest-echo-core" }));
+    const canyon = h("canvas", { class: "quest-bridge quest-echo-scene", width: ECHO_COLS * TILE, height: ECHO_ROWS * TILE, "aria-hidden": "true" });
+    this.tileScene?.stop();
+    this.tileScene = echoScene(canyon);
     const count = h("p", { class: "quest-tile-count" }, "Listening…");
     this.tileAction = () => {
       this.voices++;
       count.textContent = `${this.voices} ${this.voices === 1 ? "echo" : "echoes"}`;
-      const ring = h("span", { class: "quest-echo-ring" });
-      canyon.append(ring);
-      setTimeout(() => ring.remove(), 1600);
+      this.tileScene?.voice();
     };
     this.renderTile(
       this.flavor(),

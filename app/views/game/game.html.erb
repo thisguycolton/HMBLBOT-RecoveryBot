@@ -1124,41 +1124,6 @@
           min-height: 1.2em;
         }
 
-        /* Echo Canyon: a ring per voice spreads out from the middle */
-        .quest-echo {
-          position: relative;
-          height: 120px;
-          margin: 10px 0 0;
-          overflow: hidden;
-          border-radius: 6px;
-          background:
-            linear-gradient(90deg, #945848 0 14%, transparent 14% 86%, #945848 86%),
-            linear-gradient(90deg, #d17f6b 0 22%, transparent 22% 78%, #d17f6b 78%),
-            linear-gradient(180deg, #2b2440, #5c3841);
-          box-shadow: inset 0 0 0 2px var(--q-ink);
-        }
-
-        .quest-echo-core,
-        .quest-echo-ring {
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          border-radius: 50%;
-          transform: translate(-50%, -50%);
-        }
-
-        .quest-echo-core { width: 10px; height: 10px; background: var(--q-accent); }
-
-        .quest-echo-ring {
-          width: 12px;
-          height: 12px;
-          border: 3px solid var(--q-accent);
-          animation: quest-echo 1.6s ease-out forwards;
-        }
-
-        @keyframes quest-echo {
-          to { width: 260px; height: 260px; opacity: 0; border-width: 1px; }
-        }
 
         /* Bridge of Voices: drawn with the map's own tiles on a canvas, shown at a whole-number scale */
         .quest-bridge {
@@ -1172,6 +1137,7 @@
 
         .quest-bridge.is-built { box-shadow: 0 0 0 3px var(--q-ink), 0 0 0 6px var(--q-accent); }
         .quest-bridge.quest-cliff { width: 224px; }
+        .quest-bridge.quest-echo-scene { width: 384px; }
         .quest-bridge.quest-dungeon-scene { width: 384px; }
 
         /* The Guide menu: the controls only the person running the game needs */
@@ -1459,7 +1425,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .quest-sky, .quest-echo-ring { animation: none !important; }
+          .quest-sky { animation: none !important; }
         }
       </style>
 

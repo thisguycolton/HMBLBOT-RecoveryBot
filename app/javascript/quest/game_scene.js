@@ -1010,7 +1010,8 @@ export default class GameScene extends Phaser.Scene {
 
     const anim = dy > 0 ? "walk-down" : dy < 0 ? "walk-up" : "walk-side";
     this.traveler.setFlipX(dx > 0);
-    if (this.traveler.anims.currentAnim?.key !== anim) this.traveler.play(anim);
+    // (a stopped walk still names its animation, so a new walk the same way has to start it again)
+    if (!this.traveler.anims.isPlaying || this.traveler.anims.currentAnim?.key !== anim) this.traveler.play(anim);
 
     const tile = this.grid[key(step.x, step.y)];
     if (tile && OBSTACLE_ITEM[tile.type]) this.clearObstacle(tile);
