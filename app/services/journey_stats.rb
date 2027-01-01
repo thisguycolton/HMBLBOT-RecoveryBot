@@ -9,8 +9,10 @@ class JourneyStats
   COURAGE_APPROACHES = %w[risky chaos].freeze
   COURAGE_ENCOUNTERS = %w[ghost mystery].freeze
   CONNECTION_MODES = %w[connection].freeze
-  CONNECTION_ENCOUNTERS = %w[campfire house].freeze
+  CONNECTION_ENCOUNTERS = %w[campfire house lighthouse].freeze
+  CONNECTION_ROUNDS = %w[echo bridge climb dungeon].freeze
   HOPE_MODES = %w[looking_forward gratitude change].freeze
+  HOPE_ROUNDS = %w[vane].freeze
 
   def initialize(quest_session)
     @session = quest_session
@@ -19,13 +21,17 @@ class JourneyStats
 
   def stats
     shares = of_kind("share")
+    rounds = of_kind("round")
     {
       miles_traveled: (of_kind("move").sum { |e| e.data["tiles"].to_i } * MILES_PER_TILE).round(1),
       stories_shared: shares.size,
       topics_explored: shares.map(&:topic_id).compact.uniq.size,
-      connections_made: shares.count { |e| CONNECTION_MODES.include?(e.sharing_mode_key) || CONNECTION_ENCOUNTERS.include?(e.encounter) },
+      connections_made: shares.count { |e| CONNECTION_MODES.include?(e.sharing_mode_key) || CONNECTION_ENCOUNTERS.include?(e.encounter) } +
+        rounds.count { |e| CONNECTION_ROUNDS.include?(e.encounter) },
       courage_found: shares.count { |e| COURAGE_APPROACHES.include?(e.approach) || COURAGE_ENCOUNTERS.include?(e.encounter) },
-      hope_found: shares.count { |e| HOPE_MODES.include?(e.sharing_mode_key) || e.approach == "revisit" },
+      hope_found: shares.count { |e| HOPE_MODES.include?(e.sharing_mode_key) || e.approach == "revisit" } +
+        rounds.count { |e| HOPE_ROUNDS.include?(e.encounter) },
+      rounds_together: rounds.size,
       encounters: of_kind("encounter").size,
       gates_opened: of_kind("gate").count { |e| e.data["opened"] },
     }
@@ -54,7 +60,7 @@ class JourneyStats
 
   # The journey, step by step, for the log viewer. Structured facts only; passes (and the
   # bookkeeping kinds: draws, forks) are left out, so nobody's "no" is ever on the record.
-  TIMELINE_KINDS = %w[move encounter share item obstacle help gate].freeze
+  TIMELINE_KINDS = %w[move encounter share round item obstacle help gate].freeze
 
   def timeline
     @entries.select { |e| TIMELINE_KINDS.include?(e.kind) }.map do |e|
@@ -65,7 +71,7 @@ class JourneyStats
         headline: e.topic && headline(e.topic),
         sharing_mode: e.sharing_mode_key,
         approach: e.approach,
-        data: e.data.slice("tiles", "cannon", "item", "uses", "legendary", "obstacle", "mode", "opened"),
+        data: e.data.slice("tiles", "cannon", "item", "uses", "legendary", "obstacle", "mode", "opened", "weather", "built", "room"),
         at: e.created_at,
       }
     end

@@ -736,6 +736,212 @@ icons = {
 for name, rows in icons.items():
     add(name, art(rows))
 
+
+# ---------- voice tiles (Echo Canyon, Bridge of Voices, Lighthouse, Weather Vane) ----------
+
+
+def pad16(rows):
+    """Centre a smaller drawing in a 16x16 tile."""
+    w = max(len(r) for r in rows)
+    rows = [r.ljust(w, ".") for r in rows]
+    left = (16 - w) // 2
+    rows = ["." * left + r + "." * (16 - w - left) for r in rows]
+    top = (16 - len(rows)) // 2
+    return ["." * 16] * top + rows + ["." * 16] * (16 - len(rows) - top)
+
+
+canyon = [
+    "................",
+    "..kkk......kkk..",
+    ".kqrbk....kbrqk.",
+    ".kqrbk....kbrqk.",
+    "kqrrbk....kbrrqk",
+    "kqrrbk....kbrrqk",
+    "kqrbbk....kbbrqk",
+    "kqrrbbk..kbbrrqk",
+    "krrrbbk..kbbrrrk",
+    "krqrbbk..kbbrqrk",
+    "krrrbbkddkbbrrrk",
+    "kbrrbbkddkbbrrbk",
+    "kbbrbBkddkBbrbbk",
+    "kBbbBBkddkBBbbBk",
+    ".kkkkkkddkkkkkk.",
+    "................",
+]
+add("canyon", art(canyon))
+
+planks = [
+    "................",
+    "................",
+    "..kk........kk..",
+    ".kbBk......kBbk.",
+    ".kbBk......kBbk.",
+    ".kbBk......kBbk.",
+    "..kkkkkkkkkkkk..",
+    ".kddddddddddddk.",
+    ".kbbbbbbbbbbbbk.",
+    "..kkkkkkkkkkkk..",
+    ".kddddddddddddk.",
+    ".kbbbbbbbbbbbbk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+]
+add("planks", art(planks))
+
+tower = [
+    "......kkkk......",
+    ".....kDDDDk.....",
+    ".....kSSSSk.....",
+    "......kWWk......",
+    "......kWWk......",
+    ".....krrrrk.....",
+    ".....kWWWWk.....",
+    ".....kWWWWk.....",
+    ".....krrrrk.....",
+    "....kWWWWWWk....",
+    "....kWWWWWWk....",
+    "....krrrrrrk....",
+    "...kWWWWWWWWk...",
+    "..kSSSSSSSSSSk..",
+    "..kkkkkkkkkkkk..",
+    "................",
+]
+add("lighthouse_dark", art(tower))
+add("lighthouse_lit_0", art(tower[:2] + ["yyy..kyyyyk....."] + tower[3:]))
+add("lighthouse_lit_1", art(tower[:2] + [".....kyyyyk..yyy"] + tower[3:]))
+
+vane = [
+    "................",
+    ".......kk.......",
+    ".......ky.......",
+    "..kk...kk...k...",
+    ".kddkkkkkkkkdk..",
+    "..kk...kk...k...",
+    ".......kk.......",
+    "......kSSk......",
+    ".......kk.......",
+    ".......kk.......",
+    ".......kk.......",
+    ".......kk.......",
+    ".......kk.......",
+    ".....kkSSkk.....",
+    "....kDDDDDDk....",
+    "................",
+]
+add("vane_0", art(vane))
+add("vane_1", art([r[::-1] for r in vane]))
+
+voice_icons = {
+    "icon_sun": pad16([
+        "...W..WW..W...",
+        "....W....W....",
+        "......WW......",
+        "....WWWWWW....",
+        "WW.WWWWWWWW.WW",
+        "...WWWWWWWW...",
+        "...WWWWWWWW...",
+        "WW.WWWWWWWW.WW",
+        "....WWWWWW....",
+        "......WW......",
+        "....W....W....",
+        "...W..WW..W...",
+    ]),
+    "icon_cloud": pad16([
+        "......WWWW......",
+        ".....WWWWWW.....",
+        "...WWWWWWWWW....",
+        "..WWWWWWWWWWWW..",
+        ".WWWWWWWWWWWWWW.",
+        ".WWWWWWWWWWWWWW.",
+        "..WWWWWWWWWWWW..",
+    ]),
+    "icon_rain": pad16([
+        "......WWWW......",
+        "....WWWWWWWW....",
+        "..WWWWWWWWWWWW..",
+        ".WWWWWWWWWWWWWW.",
+        "..WWWWWWWWWWWW..",
+        "................",
+        "...W....W....W..",
+        "..W....W....W...",
+        "................",
+        "....W....W......",
+        "...W....W.......",
+    ]),
+    "icon_storm": pad16([
+        "......WWWW......",
+        "....WWWWWWWW....",
+        "..WWWWWWWWWWWW..",
+        ".WWWWWWWWWWWWWW.",
+        "..WWWWWWWWWWWW..",
+        ".......WW.......",
+        "......WW........",
+        ".....WWWWW......",
+        ".......WW.......",
+        "......WW........",
+        ".....W..........",
+    ]),
+    "icon_fog": pad16([
+        "..WWWWW...WWWW..",
+        ".W.....WWW....W.",
+        "................",
+        "WWWW....WWWWW...",
+        "....WWWW.....WWW",
+        "................",
+        "..WWWWW...WWWW..",
+        ".W.....WWW....W.",
+    ]),
+    "icon_bridge": pad16([
+        "W..............W",
+        "WW............WW",
+        "W.WW........WW.W",
+        "W...WWWWWWWW...W",
+        "WWWWWWWWWWWWWWWW",
+        "W.W.W.W.W.W.W.WW",
+        "WWWWWWWWWWWWWWWW",
+        "W..............W",
+    ]),
+    "icon_lighthouse": pad16([
+        "WW...WWWW...WW",
+        "..W..W..W..W..",
+        "WW...WWWW...WW",
+        "......WW......",
+        ".....WWWW.....",
+        ".....W..W.....",
+        ".....WWWW.....",
+        "....WWWWWW....",
+        "....W....W....",
+        "....WWWWWW....",
+        "...WWWWWWWW...",
+    ]),
+    "icon_vane": pad16([
+        "......W.......",
+        ".WW...W...W...",
+        "WWWWWWWWWWWW..",
+        ".WW...W...W...",
+        "......W.......",
+        "......W.......",
+        "......W.......",
+        "......W.......",
+        "....WWWWW.....",
+    ]),
+    "icon_echo": pad16([
+        "...W......W...",
+        "..W..W..W..W..",
+        ".W..W....W..W.",
+        ".W.W..WW..W.W.",
+        ".W.W..WW..W.W.",
+        ".W..W....W..W.",
+        "..W..W..W..W..",
+        "...W......W...",
+    ]),
+}
+for name, rows in voice_icons.items():
+    add(name, art(rows))
+icons.update(voice_icons)
+
 # ---------- write ----------
 
 names = list(tiles)

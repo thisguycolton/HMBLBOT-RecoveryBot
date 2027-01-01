@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BookMarked, BookOpen, CalendarDays, Clipboard, ClipboardCheck, Dices, ExternalLink, Hash, Maximize2, Mic, Monitor, Plus, Repeat, RefreshCw, Shuffle, Sparkles, Timer, TriangleAlert, UserCheck, Wind, X } from "lucide-react";
+import { BookMarked, BookOpen, CalendarDays, Clipboard, ClipboardCheck, Dices, ExternalLink, Gamepad2, Hash, Maximize2, Mic, Monitor, Plus, Repeat, RefreshCw, Shuffle, Sparkles, Timer, TriangleAlert, UserCheck, Wind, X } from "lucide-react";
 import { api } from "../lib";
 import { inputClass, labelClass, selectClass } from "../../ui/styles";
 import { ErrorNote, Loading, primaryButton, quietButton } from "../ui";
@@ -8,7 +8,7 @@ import { SHARE_WINDOW, shareHref } from "../../shell/shareView";
 import { ACTIVITY_TITLE, activityLabel, chapterHtml, copyText, mmss, readerHref } from "./lib";
 
 const label = "!text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-neutral-400";
-const KIND_ICONS = { reading: BookOpen, my_reading: BookMarked, daily: CalendarDays, topics: Dices, speaker: Mic, meditation: Wind, other: Sparkles };
+const KIND_ICONS = { reading: BookOpen, my_reading: BookMarked, daily: CalendarDays, topics: Dices, speaker: Mic, meditation: Wind, acid_quest: Gamepad2, other: Sparkles };
 export const activityIcon = (activity) => KIND_ICONS[activity?.kind] || Sparkles;
 
 const getJson = (url) => fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("That chapter isn't in the library anymore."))));
@@ -61,12 +61,105 @@ export default function ActivityPanel({ center, live, act, size }) {
       )}
       {activity.kind === "my_reading" && <MyReading center={center} activity={activity} size={size} />}
       {activity.kind === "topics" && <Topics center={center} live={live} activity={activity} act={act} size={size} />}
+      {activity.kind === "acid_quest" && <AcidQuest center={center} live={live} activity={activity} act={act} size={size} />}
       {["speaker", "meditation", "other"].includes(activity.kind) && (
         <>
           {activity.title && <h2 className="mt-5 text-xl font-bold sm:text-2xl">{activity.title}</h2>}
           {activity.note && <p className="mt-3 whitespace-pre-wrap" style={{ fontSize: size }}>{activity.note}</p>}
         </>
       )}
+    </div>
+  );
+}
+
+// ACID QUEST (/game/game): the group adventure. A host opens it from here in its own window
+// (/game/game?live=CODE) and shares that window; everyone else just talks. The window follows
+// what's pressed here (live_link.js asks every moment and a half) and says what it's showing, so
+// the Guide can run it from HostDeck in another window, as with the live Topicificator.
+const QUEST_WINDOW_AWAY_MS = 10000;
+const SCREEN_NAMES = { login: "Sign in in the game window", journeys: "Pick or start a journey in the game window", intro: "The intro", fork: "A fork in the road", card: "A stop", summary: "The journey's end", map: "On the road" };
+function AcidQuest({ center, live, activity, act, size }) {
+  const [copied, setCopied] = useState(false);
+  const href = `/game/game${center.link?.code ? `?live=${encodeURIComponent(center.link.code)}` : ""}`;
+  const open = () => window.open(href, "acid-quest", "popup,width=800,height=800");
+  const copy = () => copyText(`${window.location.origin}${href}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  const win = activity.quest_window;
+  const serverNow = live.server_now ? Date.parse(live.server_now) : Date.now();
+  const connected = !!win?.at && serverNow - Date.parse(win.at) < QUEST_WINDOW_AWAY_MS;
+  const send = (op, extra = {}) => act("quest", { data: { op, ...extra } });
+  const inGame = connected && !["login", "journeys"].includes(win.screen);
+  // party play: people watching make a character on their phone and walk behind the traveler
+  const [invited, setInvited] = useState(false);
+  const joinUrl = inGame && win.code ? `${window.location.origin}/q/${win.code}` : null;
+  const copyInvite = () => copyText(
+    `🎲 ACID QUEST: we're going on a quest together! Watch the shared screen and shout a word when the road forks. ` +
+    `Want to walk along? Make a little pixel character on your phone and join the party: ${joinUrl} (journey code ${win.code}). It's optional, no account needed.`,
+  ).then(() => { setInvited(true); setTimeout(() => setInvited(false), 1500); });
+  const buttons = inGame ? win.buttons || [] : [];
+  const steps = [
+    ["Open the game", "in its own window (below), start a New journey and share that window in Zoom. Run it from here."],
+    ["Let the intro play", "a one-minute slide show explains it to the room."],
+    ["Forks: on three, everyone shouts a word", "press the road the room called. A tie takes the gentler road."],
+    ["Stops: share or pass", "at the whole-room tiles, press Voice for every voice (a pass counts)."],
+    ["The castle is the finale", "it calls at about 22 minutes: rooms, then the treasure. Short on time? Skip to the castle."],
+  ];
+  return (
+    <div className="mt-4">
+      <h2 className="text-xl font-bold sm:text-2xl">ACID QUEST</h2>
+      <p className="mt-1 text-slate-600 dark:text-neutral-300" style={{ fontSize: size }}>A quest the whole meeting plays together by voice. About 30–45 minutes.</p>
+
+      <div className="mt-4 rounded-xl bg-white p-3 shadow-panel ring-1 ring-neutral-200 dark:bg-neutral-900 dark:ring-neutral-800">
+        <div className="flex flex-wrap items-center gap-2">
+          <Gamepad2 className="size-4 shrink-0 text-slate-500" />
+          <p className="min-w-0 flex-1 text-sm font-semibold">Game window</p>
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${connected ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-neutral-100 text-slate-600 dark:bg-neutral-800 dark:text-neutral-300"}`}>
+            <span className={`size-2 rounded-full ${connected ? "animate-pulse bg-emerald-500" : "bg-slate-400"}`} /> {connected ? "Connected" : "Not open"}
+          </span>
+          <button type="button" className={`${connected ? quietButton : primaryButton} !px-2.5 !py-1 !text-xs`} onClick={open}><Maximize2 className="size-3.5" /> {connected ? "Open again" : "Open the game to share"}</button>
+          <button type="button" className={`${quietButton} !px-2.5 !py-1 !text-xs`} onClick={copy} title="For another screen or device">{copied ? <><ClipboardCheck className="size-3.5" /> Copied</> : <><Clipboard className="size-3.5" /> Copy link</>}</button>
+        </div>
+
+        {connected ? (
+          <div className="mt-3" data-testid="quest-remote">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-neutral-400">
+              {SCREEN_NAMES[win.screen] || "On screen"}{inGame && win.minutes != null ? ` · ${win.minutes} min in` : ""}
+            </p>
+            {win.title && <p className="mt-0.5 font-medium" style={{ fontSize: size }}>{win.title}</p>}
+            {buttons.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {buttons.map((b, i) => (
+                  <button key={`${i}-${b}`} type="button" className={`${quietButton} !text-sm`} onClick={() => send("click", { value: String(i), name: b })}>{b}</button>
+                ))}
+              </div>
+            )}
+            {inGame && (
+              <div className="mt-3 flex flex-wrap gap-2 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+                {buttons.some((b) => /Space/.test(b)) && win.screen !== "intro" && <button type="button" className={primaryButton} onClick={() => send("voice")}><Mic className="size-4" /> Voice +1</button>}
+                <button type="button" className={quietButton} onClick={() => send("castle")} title="The dungeon run, the journey's finale">Skip to the castle</button>
+                <button type="button" className={quietButton} onClick={() => send("intro")}>Play the intro</button>
+                <button type="button" className={quietButton} onClick={() => window.confirm("End the journey? The game window shows the journey's story.") && send("end")}>End journey</button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-neutral-400">The real game, in its own window to share in Zoom. Once it's open, whatever it's showing comes up here, and you can press its buttons from here.</p>
+        )}
+        {joinUrl && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 text-sm dark:border-neutral-800">
+            <span className="text-slate-600 dark:text-neutral-300">Party: {win.party || 0} joined · code <span className="font-mono font-semibold">{win.code}</span></span>
+            <button type="button" className={`${quietButton} !px-2.5 !py-1 !text-xs`} onClick={copyInvite} data-testid="quest-copy-invite">{invited ? <><ClipboardCheck className="size-3.5" /> Copied</> : <><Clipboard className="size-3.5" /> Copy invite for chat</>}</button>
+          </div>
+        )}
+      </div>
+
+      <ol className="mt-4 space-y-2">
+        {steps.map(([bold, rest], i) => (
+          <li key={i} className="flex gap-2" style={{ fontSize: size }}>
+            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-accent/15 text-xs font-bold text-accent">{i + 1}</span>
+            <span><span className="font-semibold">{bold}:</span> {rest}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -309,6 +402,7 @@ export function ActivityPicker({ center, act, early = false }) {
         {options.topic_sets.length > 0 && <Tile icon={Dices} title="Topicificator" text="Draw topics for discussion" onClick={() => setMode("topics")} pressed={mode === "topics"} />}
         <Tile icon={Mic} title="Speaker" text="Someone shares their story" onClick={() => setMode("speaker")} pressed={mode === "speaker"} />
         <Tile icon={Wind} title="Meditation" onClick={() => setMode("meditation")} pressed={mode === "meditation"} />
+        <Tile icon={Gamepad2} title="ACID QUEST" text="A group adventure, 30–45 minutes" onClick={() => pick({ kind: "acid_quest" })} />
         <Tile icon={Sparkles} title="Something else" onClick={() => setMode("other")} pressed={mode === "other"} />
       </div>
       {mode === "my_reading" && <MyReadingPick center={center} onPick={pick} />}

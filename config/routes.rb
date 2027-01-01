@@ -72,6 +72,15 @@ Rails.application.routes.draw do
   get "deck_links/:code", to: "deck_links#show"
   get "deck_links/:code/live", to: "deck_links#live"
   get "topicificator_links/:code", to: "topicificator_links#show"
+  # The ACID QUEST window run from HostDeck: the hosts' commands, and what it's showing
+  get "quest_links/:code", to: "quest_links#show"
+  # ACID QUEST party play: watchers join from their phone (/q/:code), and a member's saved character
+  get "quest_parties/:code", to: "quest_parties#show"
+  post "quest_parties/:code/join", to: "quest_parties#join"
+  post "quest_parties/:code/vote", to: "quest_parties#vote"
+  post "quest_parties/:code/leave", to: "quest_parties#leave"
+  get "quest_look", to: "quest_looks#show"
+  put "quest_look", to: "quest_looks#update"
   resources :site_notices, only: :index
   # Account settings > App info: app builds out and their release notes (AppRelease)
   get "app_info", to: "app_info#show"
@@ -479,6 +488,8 @@ Rails.application.routes.draw do
           get :journey
           get :log
           post :complete
+          post :party
+          delete "party/:member_id", action: :remove_party_member
         end
       end
 
@@ -509,6 +520,7 @@ end
   resources :service_readings
   resources :icons, only: [:index, :show]
   get 'game/game'
+  get "/q/:code", to: "game#join", as: :quest_join # join the ACID QUEST party from a phone
   get 'game/world', to: 'game#world' # generated-world overview for tuning (?seed=N)
   get 'topics/by_category', to: 'topics#by_category'
   # Groups: a React app (app/javascript/entrypoints/groups.jsx); invite links join on the server

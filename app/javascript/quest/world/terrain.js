@@ -17,28 +17,40 @@ export const SPAWN_LEVEL = 1;
 // noise with only two octaves gives big, smooth-edged landforms: wide plateaus and mountains,
 // broad basins, few stray fragments (so few cliffs to climb). Hilly regions exaggerate the
 // relief and plains flatten it out. Inside the safe zone everything eases to the spawn level.
-export function levelAt(seed, x, y) {
+//
+// `terrain` is the journey's terrain version (game_state.terrain; older journeys are 1). Version 2
+// has tighter landforms and more rivers, so the road meets more cliffs and rivers to build over.
+export const TERRAIN = {
+  1: { landScale: 120, relief: [0.5, 1.8], step: 0.075, riverRegion: [0.38, 0.5], riverScale: 80 },
+  2: { landScale: 70, relief: [0.7, 2.0], step: 0.05, riverRegion: [0.1, 0.24], riverScale: 44 },
+};
+export const LATEST_TERRAIN = 2;
+const terrainParams = (terrain) => TERRAIN[terrain] || TERRAIN[1];
+
+export function levelAt(seed, x, y, terrain = 1) {
+  const t = terrainParams(terrain);
   const w = wildness(x, y, 16);
   if (w === 0) return SPAWN_LEVEL;
   const [wx, wy] = warp(seed, x, y, 11, 1 / 110, 70);
-  const h = fbm(seed, wx / 120, wy / 120, 3, 2) - 0.5;
+  const h = fbm(seed, wx / t.landScale, wy / t.landScale, 3, 2) - 0.5;
   const hills = smoothstep(0.3, 0.6, fbm(seed, x / 240, y / 240, 5, 1));
-  const v = h * (0.5 + 1.8 * hills) * w;
-  return v < -0.075 ? 0 : v > 0.075 ? 2 : 1;
+  const v = h * (t.relief[0] + t.relief[1] * hills) * w;
+  return v < -t.step ? 0 : v > t.step ? 2 : 1;
 }
 
 // Rivers trace the midline contour of warped noise, which gives long bending strands.
 // Distance to that contour is measured in tiles (value / gradient), so a second noise can
 // set the width directly: 1 to 4 tiles, tapering to nothing where rivers begin and end.
-export function waterAt(seed, x, y) {
+export function waterAt(seed, x, y, terrain = 1) {
+  const t = terrainParams(terrain);
   if (dist(x, y) < SAFE_RADIUS + 3) return false;
   // only some regions have rivers at all
-  const region = smoothstep(0.38, 0.5, fbm(seed, x / 140, y / 140, 31, 2));
+  const region = smoothstep(t.riverRegion[0], t.riverRegion[1], fbm(seed, x / 140, y / 140, 31, 2));
   if (region === 0) return false;
 
   const field = (px, py) => {
     const [wx, wy] = warp(seed, px, py, 21, 1 / 55, 34);
-    return fbm(seed, wx / 80, wy / 80, 23, 2) - 0.5;
+    return fbm(seed, wx / t.riverScale, wy / t.riverScale, 23, 2) - 0.5;
   };
   const n = field(x, y);
   const gx = field(x + 0.5, y) - field(x - 0.5, y);

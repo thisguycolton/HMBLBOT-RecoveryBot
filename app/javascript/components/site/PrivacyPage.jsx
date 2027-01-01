@@ -4,7 +4,7 @@ import { ShieldCheck } from "lucide-react";
 // The privacy policy (/privacy, PrivacyController). Keep it true to the code: when a feature
 // starts collecting something new, or a cookie or outside service is added, change this page
 // (and UPDATED) in the same change.
-const UPDATED = "December 31, 2026";
+const UPDATED = "January 1, 2027";
 
 const SECTIONS = [
   ["short-version", "The short version"],
@@ -38,7 +38,8 @@ const STORAGE = [
   ["reading-text-size", "Text size you picked for meeting readings and service readings"],
   ["hosting-text-size", "Script text size in HostDeck"],
   ["hosting-share-size", "Text size of a service reading opened to share on screen"],
-  ["questScreenName, questChime", "Your screen name and sound setting in The Acid Quest"],
+  ["questScreenName, questChime, questIntro", "Your screen name, sound setting and whether the one-minute intro plays in The Acid Quest"],
+  ["questLook, questNickname, questParty:CODE", "The Acid Quest character you made, the nickname you joined a party with, and the key that keeps you in that journey's party"],
   ["installNudge.dismissed", "That you closed the “Add RecoveryBot to your home screen” card"],
   ["hb-day-count-seen", "The day your day count last popped up, so a milestone celebration shows once that day"],
   ["hb-share-identity", "Whether you last shared on a reading as \u201CA member\u201D or under your name, so the next share starts the same way"],
@@ -173,7 +174,7 @@ export default function PrivacyPage({ turnstile = false, google = false }) {
             <li><strong>Polls and schedule polls:</strong> your answers, and a name if you vote without an account. Polls record who voted for what: the people running a poll (whoever made it, and its group's admins and record keepers) can see your name next to your answer. A poll can also be set to show names to its group's members, or to everyone who can see its results, and a poll open to guests can be set not to ask for a name at all. To stop the same person voting twice without an account, we keep a scrambled (hashed) form of your IP address with the vote, not the address itself.</li>
             <li><strong>Court attendance verifications:</strong> when a group signs one, the name and email of the person who attended, the meeting, its date and topic, and who signed it. A copy is emailed to that person and to the group.</li>
             <li><strong>Readings and reports:</strong> readings you add to the shared archive, and any problems you report in the library's text.</li>
-            <li><strong>The Acid Quest:</strong> a screen name and your progress in the game.</li>
+            <li><strong>The Acid Quest:</strong> a screen name and your progress in the game. If you make a character (colors, a hair style, eye shape, outfit, hat and an extra like glasses), it's kept on your device, or on your account if you're signed in and choose to save it there. If you join someone's journey as part of the party from your phone, we keep the nickname you type, your character and which road you tapped at the fork on screen, with a random key that only your browser holds. No account is needed and nothing else about you is kept. The Guide can see the nicknames and remove anyone. Party members are deleted when the journey ends, or a day after they joined, whichever comes first. Nothing anyone says on a call is recorded.</li>
             <li><strong>Messages to us:</strong> what you send through the Contact page (your name if you give one, your email and your message) is emailed to us and kept so the people who run the site can answer it. Ask us if you'd like it deleted afterwards.</li>
             <li><strong>Asking to try the app early:</strong> if you ask to test the iPhone or Android app, we keep your name, the email address on your Apple ID or Google account, which phone you have and any note you add, so the people who run the site can add you to the test. Ask us if you'd like it deleted afterwards.</li>
           </ul>

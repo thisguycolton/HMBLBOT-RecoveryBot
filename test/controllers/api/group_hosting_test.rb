@@ -102,6 +102,47 @@ class Api::GroupHostingTest < ActionDispatch::IntegrationTest
     assert_equal "host", response.parsed_body["my_role"]
   end
 
+  test "ACID QUEST can be the day's activity" do
+    sign_in @host
+    post path(@meeting.id, "act"), params: { act: "activity", activity: { kind: "acid_quest" } }, as: :json
+    assert_response :success
+    assert_equal "acid_quest", response.parsed_body.dig("activity", "kind")
+    assert_equal "ACID QUEST", HostingSession.last.activity_label
+  end
+
+  test "the hosts run the ACID QUEST window from HostDeck, and see what it's showing" do
+    sign_in @host
+    post path(@meeting.id, "act"), params: { act: "activity", activity: { kind: "acid_quest" } }, as: :json
+    code = HostingSession.last.code
+
+    reset!
+    get "/api/quest_links/#{code}", params: { status: { screen: "fork", title: "The road forks", minutes: 7, buttons: ["1 WILLOW", "2 CEDAR"] }.to_json }, as: :json
+    assert_response :success
+    assert_equal [], response.parsed_body["commands"]
+    get "/api/quest_links/NOPE00", as: :json
+    assert_response :not_found
+
+    sign_in @host
+    post path(@meeting.id, "act"), params: { act: "quest", data: { op: "click", value: "1", name: "2 CEDAR" } }, as: :json
+    window = response.parsed_body.dig("activity", "quest_window")
+    assert_equal ["fork", 7, ["1 WILLOW", "2 CEDAR"]], window.values_at("screen", "minutes", "buttons")
+    post path(@meeting.id, "act"), params: { act: "quest", data: { op: "castle" } }, as: :json
+    post path(@meeting.id, "act"), params: { act: "quest", data: { op: "rm -rf" } }, as: :json
+    assert_equal "Sent ACID QUEST to the castle", HostingSession.last.log.last["text"]
+
+    reset!
+    get "/api/quest_links/#{code}", as: :json
+    commands = response.parsed_body["commands"]
+    assert_equal [[1, "click", "1", "2 CEDAR"], [2, "castle", nil, nil]], commands.map { |c| c.values_at("id", "op", "index", "label") }
+    assert_equal "fork", HostingSession.last.activity.dig("quest_window", "screen"), "asking without a status keeps the last one"
+
+    sign_in @host
+    post path(@meeting.id, "act"), params: { act: "clear_activity" }, as: :json
+    reset!
+    get "/api/quest_links/#{code}", as: :json
+    assert_equal false, response.parsed_body["active"]
+  end
+
   test "the host and co-host share where they are and what was posted, and see each other" do
     sign_in @admin
     save_kit

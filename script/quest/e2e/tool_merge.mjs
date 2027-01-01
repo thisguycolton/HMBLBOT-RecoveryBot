@@ -5,9 +5,10 @@ const __out = new URL("../../../tmp/quest-e2e/", import.meta.url).pathname;
 __mkdir(__out, { recursive: true });
 process.chdir(__out);
 import { chromium } from "playwright-core";
-const W = 1200, H = 800, BASE = "http://localhost:3000/game/game";
+const W = 1200, H = 800, BASE = "http://localhost:3000/game/game?camera=follow";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const ok = (c, m) => console.log(c ? "  ✓" : "  ✗ FAIL:", m);

@@ -5,7 +5,9 @@ import { smoothstep } from "./noise.js";
 //
 // Grid tile types (state.grid, which overrides the generated world):
 //   start, path, topic, stump, bridge, stairs, ladder   walkable
-//   ford (boat), boulder (pickaxe), log (axe), climb (rope)   walkable once the item is spent
+//   ford (a river: the room builds a Bridge of Voices, or rows across with a boat),
+//   climb (a steep cliff: the room hikes a Climb of Voices, or climbs with a rope),
+//   boulder (pickaxe), log (axe)   walkable once crossed / the item is spent
 //   gate     locked gate: walkable once the room votes to open it (becomes gate_open)
 //   stop     visit record for a building stop ({ visited, topic })
 //   water    river from older journeys, never walkable
@@ -57,7 +59,7 @@ function occupied(world, grid, x, y) {
 
 // Cheapest route from `from` to `to` over walkable tiles. Obstacles
 // (and locked gates) cost a lot so routes avoid them when there's another way.
-// Returns { route, needs: { boat, pickaxe, axe, rope }, gates: [{ x, y }] }.
+// Returns { route, needs: { boat, pickaxe, axe, rope }, gates: [{ x, y }], crossings: [crossing id] }.
 export function findRoute(world, grid, from, to) {
   const start = key(from.x, from.y), goal = key(to.x, to.y);
   const cost = new Map([[start, 0]]);
@@ -91,19 +93,22 @@ export function findRoute(world, grid, from, to) {
     const node = nodeAt(world, grid, x, y);
     route.unshift({ x, y, obstacle: node.obstacle, gate: node.gate, crossing: node.crossing });
   }
-  return { route, needs: needsFor(route), gates: route.filter((s) => s.gate).map(({ x, y }) => ({ x, y })) };
+  return {
+    route,
+    needs: needsFor(route),
+    gates: route.filter((s) => s.gate).map(({ x, y }) => ({ x, y })),
+    crossings: [...new Set(route.filter((s) => s.obstacle === "ford").map((s) => s.crossing ?? key(s.x, s.y)))],
+  };
 }
 
-// Items a route uses up. A river crossing takes one boat however wide it is.
+// Items a route must have. Rivers and cliffs never need one: the room can always build a Bridge
+// of Voices or hike a Climb of Voices (a boat or rope is only a quicker way over).
+export const VOICE_CROSSINGS = { ford: "bridge", climb: "climb" };
 export function needsFor(route) {
   const needs = { boat: 0, pickaxe: 0, axe: 0, rope: 0 };
-  const crossings = new Set();
   for (const step of route) {
     if (!step.obstacle) continue;
-    if (step.obstacle === "ford") {
-      if (crossings.has(step.crossing)) continue;
-      crossings.add(step.crossing);
-    }
+    if (VOICE_CROSSINGS[step.obstacle]) continue;
     needs[OBSTACLE_ITEM[step.obstacle]]++;
   }
   return needs;
@@ -157,6 +162,16 @@ export function spacingForAttempt(attempt, made) {
 // Stops need this much room (in every direction, diagonals included) from any other stop
 export const STOP_SPACING = 3;
 
+// How roads are carved, by the journey's terrain version (World#terrain). Version 2 roads run
+// further between stops, stops keep more room, and rivers and cliffs on the way are more often
+// left for the room to cross (a Bridge or Climb of Voices) than already bridged or stepped.
+//   length: [shortest, extra]  ford / climb: [base, + scaled by obstacleFactor]
+export const ROADS = {
+  1: { length: [8, 6], stopSpacing: STOP_SPACING, ford: [0.2, 0.8], climb: [0, 0.45] },
+  2: { length: [13, 7], stopSpacing: 5, ford: [0.75, 0.25], climb: [0.6, 0.4] },
+};
+export const roadsFor = (world) => ROADS[world?.terrain] || ROADS[1];
+
 // How likely obstacles are, 0..1: nothing near spawn or early in the journey, easing in as
 // the group travels further out and visits more stops
 export function obstacleFactor(x, y, progress = 1) {
@@ -166,7 +181,8 @@ export function obstacleFactor(x, y, progress = 1) {
 
 // progress: 0..1, how far into the journey the group is (stops visited / 10)
 export function carveBranch(world, grid, from, dir, rng, { spacing = SPACING, isTarget, progress = 1 } = {}) {
-  const length = 8 + Math.floor(rng() * 6);
+  const roads = roadsFor(world);
+  const length = roads.length[0] + Math.floor(rng() * roads.length[1]);
   // A branch never puts more than one obstacle between the group and its stop
   let obstacles = 0;
   const factor = () => obstacleFactor(cx, cy, progress);
@@ -225,7 +241,7 @@ export function carveBranch(world, grid, from, dir, rng, { spacing = SPACING, is
       if (run.some((c) => crowded(c.x, c.y))) return null;
       // a ford needs a boat; otherwise (early on, or if this branch already has its one
       // obstacle) the river already has a bridge
-      const ford = obstacles === 0 && rng() < 0.2 + 0.8 * factor();
+      const ford = obstacles === 0 && rng() < roads.ford[0] + roads.ford[1] * factor();
       const crossing = key(run[0].x, run[0].y);
       if (ford) obstacles++;
       run.forEach((c) => cells.push(ford ? { ...c, type: "ford", axis, crossing } : { ...c, type: "bridge", axis }));
@@ -250,7 +266,7 @@ export function carveBranch(world, grid, from, dir, rng, { spacing = SPACING, is
     if (crowded(nx, ny)) return null;
 
     if (crossing) {
-      const climb = obstacles === 0 && rng() < 0.45 * factor();
+      const climb = obstacles === 0 && rng() < roads.climb[0] + roads.climb[1] * factor();
       if (climb) obstacles++;
       cells.push({ x: nx, y: ny, type: climb ? "climb" : "stairs", axis });
       turnedLast = true; // no turning on the stairs
@@ -284,8 +300,9 @@ export function openDirections(grid, from, rng = Math.random) {
 
 // Is there a stop (topic, start flag or building) within STOP_SPACING of (x, y)?
 export function stopNearby(world, grid, x, y, isTarget) {
-  for (let dy = -STOP_SPACING; dy <= STOP_SPACING; dy++) {
-    for (let dx = -STOP_SPACING; dx <= STOP_SPACING; dx++) {
+  const room = roadsFor(world).stopSpacing;
+  for (let dy = -room; dy <= room; dy++) {
+    for (let dx = -room; dx <= room; dx++) {
       if (!dx && !dy) continue;
       const ax = x + dx, ay = y + dy;
       const g = grid[key(ax, ay)];

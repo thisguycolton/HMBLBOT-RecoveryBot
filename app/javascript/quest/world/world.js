@@ -8,18 +8,20 @@ const key = (x, y) => `${x},${y}`;
 // The generated world for one journey. Every query is a pure function of the seed, cached.
 // A null seed is the original flat meadow, kept so older journeys load unchanged.
 export default class World {
-  constructor(seed) {
+  // terrain: the journey's terrain version (see TERRAIN in terrain.js); older journeys are 1
+  constructor(seed, terrain = 1) {
     this.seed = seed ?? null;
+    this.terrain = terrain || 1;
     this.flat = this.seed === null;
     this.cells = new Map();
   }
 
   level(x, y) {
-    return this.flat ? 0 : levelAt(this.seed, x, y);
+    return this.flat ? 0 : levelAt(this.seed, x, y, this.terrain);
   }
 
   water(x, y) {
-    return !this.flat && waterAt(this.seed, x, y);
+    return !this.flat && waterAt(this.seed, x, y, this.terrain);
   }
 
   // {
@@ -77,7 +79,7 @@ export default class World {
       const rx0 = Math.floor(x / size), ry0 = Math.floor(y / size);
       for (let ry = ry0 - r; ry <= ry0 + r; ry++) {
         for (let rx = rx0 - r; rx <= rx0 + r; rx++) {
-          const s = build(this.seed, rx, ry);
+          const s = build(this.seed, rx, ry, this.terrain);
           if (s) found.push(s);
         }
       }

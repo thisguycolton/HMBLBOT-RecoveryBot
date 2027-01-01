@@ -9,6 +9,7 @@ process.chdir(__out);
 import { chromium } from "playwright-core";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+await page.addInitScript(() => localStorage.setItem("questIntro", "off")); // the one-minute intro has its own test
 const errors = []; page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && !/quill|vite-dev|ERR_/.test(m.text()) && errors.push(m.text()));
 await page.goto("http://localhost:3000/game/game");

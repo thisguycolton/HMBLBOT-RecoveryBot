@@ -2,7 +2,8 @@
 # page 86. Only its owner ever sees it (Api::StepInventoriesController). Each question keeps
 # a yes or no and a note: answers = { "resentful" => { "answer" => "yes", "note" => "..." } }.
 class StepInventory < ApplicationRecord
-  moderates_language :answers, :notes
+  # Not checked for slurs (moderates_language): private step work, where people write down what
+  # was said to them. Only public-facing text is filtered (Colton, 2026-12-30).
   include RecoveryEntry
 
   # The Big Book's questions (InventoryQuestions::DEFAULT); a member can change theirs, and each
