@@ -41,6 +41,10 @@ await guide.evaluate(() => document.querySelector('[data-quest-action="click->op
 await guide.waitForSelector(".quest-creator");
 await guide.click('.quest-creator button:has-text("Random")');
 await guide.screenshot({ path: "party-guide-creator.png" });
+// a step-by-step wizard: Next walks through, the numbered steps jump
+await guide.click("[data-creator-next]");
+await guide.waitForSelector('.quest-step[aria-current="step"]:has-text("Face")');
+await guide.click('.quest-step:has-text("Extras")');
 await guide.click("[data-creator-done]");
 await guide.waitForSelector('[data-quest="modal"][hidden]', { state: "attached" });
 const look = await guide.evaluate(() => JSON.parse(localStorage.getItem("questLook")));
@@ -52,8 +56,12 @@ async function phone(name, pickStyle) {
   watch(p, name);
   await p.goto(`http://localhost:3000/q/${code}`);
   await p.waitForSelector(".quest-creator");
+  await p.click("[data-creator-next]"); // no nickname yet: stays on Start
+  await p.waitForSelector('.quest-error-text:has-text("nickname")');
   await p.fill(".quest-creator input[type=text]", name);
+  await p.click('.quest-step:has-text("Hair")');
   await p.click(`.quest-creator .quest-chip:has-text("${pickStyle}")`);
+  await p.click('.quest-step:has-text("Extras")');
   await p.click("[data-creator-done]");
   await p.waitForSelector("h1:has-text(\"You're in the party\")", { timeout: 5000 });
   return p;

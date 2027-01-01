@@ -7,8 +7,9 @@ import {
   buildSheet, lookKey, normalizeLook, randomLook, sheetIndex, HEAD,
 } from "../look";
 
-// The character creator: a little scene with the character walking round, and rows of choices
-// (skin, hair, style, outfit, extra), ready-made looks and Random. Used for the Guide's traveler
+// The character creator, one step at a time like a setup wizard (Start, Face, Hair, Outfit, Hat,
+// Extras), with the character walking round a little scene the whole way. Start has the nickname,
+// ready-made looks and Random; the steps along the top jump straight to any step. Used for the Guide's traveler
 // (Guide menu > My character) and by people joining the party from their phone (/q/:code).
 //
 // new Creator(el, { look, nickname, askName, signedIn, saveDefault, title, doneLabel, onDone, onCancel })
@@ -27,12 +28,39 @@ export default class Creator {
     this.el = el;
     this.opts = opts;
     this.look = normalizeLook(opts.look) || { s: 0, h: 0, y: 1, o: 1, a: 0 };
+    this.step = 0;
     this.render();
   }
 
   set(part, value) {
     this.look = { ...this.look, [part]: value };
     this.refresh();
+  }
+
+  // show one step of the wizard
+  go(step) {
+    if (step > this.step && this.step === 0 && !this.nameOk()) return;
+    this.step = Math.max(0, Math.min(step, this.pages.length - 1));
+    const last = this.step === this.pages.length - 1;
+    this.pages.forEach((pg, i) => { pg.hidden = i !== this.step; });
+    for (const t of this.el.querySelectorAll("[data-step]")) {
+      const i = Number(t.dataset.step);
+      t.setAttribute("aria-current", i === this.step ? "step" : "false");
+      t.classList.toggle("is-done", i < this.step);
+    }
+    this.backBtn.hidden = this.step === 0 && !this.opts.onCancel;
+    this.backBtn.textContent = this.step === 0 ? "Cancel" : "Back";
+    this.nextBtn.hidden = last;
+    this.doneBtn.hidden = !last;
+    this.error.textContent = "";
+    this.showPicked();
+  }
+
+  nameOk() {
+    if (!this.nameInput || this.nameInput.value.trim()) return true;
+    this.error.textContent = "Pick a nickname: a first name or a made-up one.";
+    this.nameInput.focus();
+    return false;
   }
 
   // bring each sideways row's picked one into view
@@ -110,44 +138,48 @@ export default class Creator {
     const error = h("p", { class: "quest-error-text", role: "alert" });
     this.error = error;
 
-    requestAnimationFrame(() => this.showPicked());
+    const STEPS = [
+      ["Start", [
+        this.nameInput ? row("Nickname", this.nameInput) : null,
+        row("Ready-made", presets),
+      ]],
+      ["Face", [
+        row("Skin", swatches("s", SKINS)),
+        row("Eyes", swatches("e", EYES.map(([c, d], i) => (i === 0 ? ["#23213d", "#4a4668"] : [c, d])))),
+        row("Eye shape", pictures("i", EYE_SHAPES)),
+      ]],
+      ["Hair", [row("Hair color", swatches("h", HAIR_COLORS)), row("Style", pictures("y", HAIR_STYLES))]],
+      ["Outfit", [row("Outfit", pictures("w", WEAR)), row("Color", swatches("o", OUTFITS, OUTFIT_NAMES))]],
+      ["Hat", [row("Hat", pictures("t", HAT_STYLES)), row("Hat color", swatches("u", EXTRA_SWATCHES, COLOR_NAMES), "u")]],
+      ["Extras", [
+        row("Extra", pictures("a", ACCESSORIES)),
+        row("Extra color", swatches("x", EXTRA_SWATCHES, COLOR_NAMES), "x"),
+        row("Lenses", swatches("l", LENS_SWATCHES, LENS_NAMES), "l"),
+        this.saveBox ? h("label", { class: "quest-check" }, this.saveBox, " Save this character to my account") : null,
+      ]],
+    ];
+    this.pages = STEPS.map(([name, rows], i) => h("div", { class: "quest-creator-rows", "data-page": String(i), role: "group", "aria-label": name }, ...rows.filter(Boolean)));
+    const steps = h("ol", { class: "quest-steps" }, ...STEPS.map(([name], i) =>
+      h("li", {}, h("button", { type: "button", class: "quest-step", "data-step": String(i), onclick: () => this.go(i) }, h("b", {}, String(i + 1)), h("span", {}, name)))));
+    this.backBtn = h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => (this.step === 0 ? this.close(o.onCancel) : this.go(this.step - 1)) }, "Back");
+    this.nextBtn = h("button", { type: "button", class: "quest-btn", "data-creator-next": "", onclick: () => this.go(this.step + 1) }, "Next");
+    this.doneBtn = h("button", { type: "button", class: "quest-btn", "data-creator-done": "", onclick: () => this.done() }, o.doneLabel || "Done");
+
     this.el.replaceChildren(...[
       o.title ? h("p", { class: "quest-creator-title" }, o.title) : null,
-      h("div", { class: "quest-creator" },
-        h("div", { class: "quest-creator-side" },
-          preview,
-          h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => { this.look = randomLook(); this.refresh(); this.showPicked(true); } }, "Random")),
-        h("div", { class: "quest-creator-rows" },
-          this.nameInput ? row("Nickname", this.nameInput) : null,
-          row("Ready-made", presets),
-          row("Skin", swatches("s", SKINS)),
-          row("Hair", swatches("h", HAIR_COLORS)),
-          row("Style", pictures("y", HAIR_STYLES)),
-          row("Eyes", swatches("e", EYES.map(([c, d], i) => (i === 0 ? ["#23213d", "#4a4668"] : [c, d])))),
-          row("Eye shape", pictures("i", EYE_SHAPES)),
-          row("Outfit", pictures("w", WEAR)),
-          row("Outfit color", swatches("o", OUTFITS, OUTFIT_NAMES)),
-          row("Hat", pictures("t", HAT_STYLES)),
-          row("Hat color", swatches("u", EXTRA_SWATCHES, COLOR_NAMES), "u"),
-          row("Extra", pictures("a", ACCESSORIES)),
-          row("Extra color", swatches("x", EXTRA_SWATCHES, COLOR_NAMES), "x"),
-          row("Lenses", swatches("l", LENS_SWATCHES, LENS_NAMES), "l"))),
-      this.saveBox ? h("label", { class: "quest-check" }, this.saveBox, " Save this character to my account") : null,
+      steps,
+      h("div", { class: "quest-creator" }, h("div", { class: "quest-creator-side" }, preview,
+        h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => { this.look = randomLook(); this.refresh(); this.showPicked(true); } }, "Random")), h("div", { class: "quest-creator-pages" }, ...this.pages)),
       error,
-      h("div", { class: "quest-card-foot" },
-        o.onCancel ? h("button", { type: "button", class: "quest-btn quest-btn-secondary", onclick: () => this.close(o.onCancel) }, "Cancel") : null,
-        h("button", { type: "button", class: "quest-btn", "data-creator-done": "", onclick: () => this.done() }, o.doneLabel || "Done")),
+      h("div", { class: "quest-card-foot" }, this.backBtn, this.nextBtn, this.doneBtn),
     ].filter(Boolean)); // (a null child would show as "null")
     this.refresh();
+    requestAnimationFrame(() => this.go(this.step));
   }
 
   done() {
     const nickname = this.nameInput?.value.trim().slice(0, NICKNAME_MAX) || "";
-    if (this.nameInput && !nickname) {
-      this.error.textContent = "Pick a nickname: a first name or a made-up one.";
-      this.nameInput.focus();
-      return;
-    }
+    if (!this.nameOk()) { this.go(0); return; }
     this.opts.onDone?.({ look: { ...this.look }, nickname, save: !!this.saveBox?.checked });
   }
 

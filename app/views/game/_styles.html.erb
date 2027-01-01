@@ -1449,6 +1449,16 @@
         .quest-pic { width: 32px; height: 48px; display: block; image-rendering: pixelated; background: #6aa84f; }
         .quest-pic.quest-pic-face { width: 40px; height: 24px; margin: 12px 0; }
         .quest-creator-row[hidden] { display: none; }
+        .quest-creator-pages { flex: 1; min-width: 240px; }
+        .quest-creator-rows[hidden] { display: none; }
+        .quest-steps { list-style: none; margin: 0 0 12px; padding: 0; display: flex; gap: 4px; flex-wrap: wrap; }
+        .quest-step { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 4px; font: 10px "Silkscreen", monospace; text-transform: uppercase; color: var(--q-muted); background: transparent; border: 2px solid transparent; cursor: pointer; }
+        .quest-step b { display: grid; place-items: center; width: 18px; height: 18px; font-weight: 400; color: var(--q-ink); background: var(--q-muted); }
+        .quest-step.is-done b { background: #6aa84f; }
+        .quest-step[aria-current="step"] { color: var(--q-accent); border-color: var(--q-accent); }
+        .quest-step[aria-current="step"] b { background: var(--q-accent); }
+        .quest-creator-side { position: sticky; top: 0; }
+        @media (max-width: 480px) { .quest-step span { display: none; } .quest-step[aria-current="step"] span { display: inline; } }
         .quest-preset-btn { padding: 2px; cursor: pointer; background: #6aa84f; border: 2px solid var(--q-ink); }
         .quest-preset { width: 32px; height: 48px; display: block; image-rendering: pixelated; }
         .quest-check { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--q-muted); }
