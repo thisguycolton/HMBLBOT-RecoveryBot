@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  moderates_language :name, :username, :bio, :page_blocks, :inventory_questions
+  moderates_language :name, :username, :bio, :page_blocks # not their own 10th step questions (private step work)
   # Include default devise modules. Others available are:
   # :lockable, :timeoutable and :trackable
   # :confirmable: new accounts confirm their email address before they can sign in

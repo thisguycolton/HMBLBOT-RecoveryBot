@@ -6,7 +6,9 @@
 # The sponsor can leave one short note on it (`reply`), which they can change, and nothing
 # more: it isn't a chat. The sponsee can take it back. It goes when the sponsorship ends.
 class SponsorshipShare < ApplicationRecord
-  moderates_language :title, :body, :reply
+  # The sponsee's step work as they sent it isn't checked for slurs (private, like StepWork);
+  # the sponsor's note back is
+  moderates_language :reply
 
   KINDS = { "gratitude" => "gratitude list", "inventory" => "10th step", "step_work" => "step work" }.freeze
   BODY_MAX = 20_000

@@ -97,6 +97,33 @@ class StepWorksTest < ActionDispatch::IntegrationTest
     assert_not_includes raw, "Dad"
     assert_equal "Step 4: Big Book four columns", SponsorshipShare.last.title
   end
+  # Private step work isn't checked for slurs: people write down what was said to them. Anything
+  # shared with a group still is. (The test necessarily spells out a blocked word.)
+  test "private step work keeps what was said, word for word; sharing it with a group doesn't" do
+    said = "He called me one of those gooks in front of everyone"
+    assert BlockedLanguage.found?(said)
+
+    post "/api/step_works", params: { tool_key: "step4-big-book" }, as: :json
+    id = response.parsed_body.dig("work", "id")
+    patch "/api/step_works/#{id}", params: { name: "About the gooks thing", answers: { resentments: [{ who: "Dad", cause: said }] } }, as: :json
+    assert_response :success
+    assert_equal said, StepWork.find(id).answers["resentments"].first["cause"]
+
+    assert @sam.step_inventories.create(on: Date.current, answers: { "resentful" => { "answer" => "yes", "note" => said } }, notes: said).persisted?
+    assert @sam.gratitude_lists.create(on: Date.current, items: ["That I didn't react when #{said.downcase}"]).persisted?
+
+    pat = User.create!(name: "Pat", email: "pat@example.com", password: "password123", password_confirmation: "password123", confirmed_at: Time.current)
+    s = Sponsorship.create!(sponsor: pat, sponsee: @sam, status: "active", started_on: Date.current)
+    post "/api/sponsorship_shares", params: { sponsorship_ids: [s.id], kind: "step_work", on: Date.current.iso8601, title: "Step 4", body: said }, as: :json
+    assert_response :created
+    assert_not SponsorshipShare.last.update(reply: "Those gooks again?"), "the sponsor's note back is still checked"
+
+    work = StepWork.find(id)
+    tool = GroupStepTool.new(name: "Step study", step: 4, definition: work.definition.merge("intro" => said))
+    tool.valid?
+    assert tool.errors[:definition].any?, "a worksheet shared with a group is still checked"
+  end
+
   test "needs your attention: sponsorship asks and sends, amends waiting, a stale worksheet and the next step" do
     Sponsorship.create!(sponsor: @sam, sponsee: @lee, status: "pending", note: "From Tuesday")
     pat = User.create!(name: "Pat", email: "pat@example.com", password: "password123", password_confirmation: "password123", confirmed_at: Time.current)

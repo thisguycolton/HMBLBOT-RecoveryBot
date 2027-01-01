@@ -1,7 +1,8 @@
 # A member's gratitude list for one day. Only its owner ever sees it
 # (Api::GratitudeListsController).
 class GratitudeList < ApplicationRecord
-  moderates_language :items
+  # Not checked for slurs (moderates_language): private step work, where people write down what
+  # was said to them. Only public-facing text is filtered (Colton, 2026-12-30).
   include RecoveryEntry
 
   MAX_ITEMS = 50

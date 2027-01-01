@@ -13,3 +13,5 @@ audience: admins
 - **Try it** checks a sentence against the rules before you save.
 
 Reports people send to admins are never filtered, so you always see what was reported.
+
+Private step work is never filtered either: worksheets, the 10th step, gratitude lists and what a member sends their own sponsor. People often need to write down exactly what was said to them. Anything shared with a group (a worksheet published for a step study, say) is still checked.

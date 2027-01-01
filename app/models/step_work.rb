@@ -3,7 +3,8 @@
 # StepTool describes), encrypted in the database. Only they can read it here; they can send
 # it, or a part of it, to their sponsor as text (SponsorshipShare).
 class StepWork < ApplicationRecord
-  moderates_language :name, :answers, :definition
+  # Not checked for slurs (moderates_language): private step work, where people write down what
+  # was said to them. Only public-facing text is filtered (Colton, 2026-12-30).
 
   ANSWERS_MAX = 400_000 # characters of JSON
   STATUSES = %w[in_progress done].freeze
